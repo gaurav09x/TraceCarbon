@@ -491,8 +491,11 @@ class Database:
         return self._row_to_allocation(row) if row else None
 
     def allocation_runs(self, limit: int = 20) -> list[AllocationRun]:
+        # rowid breaks ties when two runs share a timestamp (clock resolution / fast tests),
+        # so the most recently inserted run is always first.
         rows = self.conn.execute(
-            "SELECT payload FROM allocation_runs ORDER BY created_at DESC LIMIT ?", (limit,)
+            "SELECT payload FROM allocation_runs ORDER BY created_at DESC, rowid DESC LIMIT ?",
+            (limit,),
         ).fetchall()
         return [AllocationRun.model_validate_json(r["payload"]) for r in rows]
 

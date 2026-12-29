@@ -91,6 +91,25 @@ def test_allocations_replace_previous_records_for_same_observations(
     assert db.conn.execute("SELECT COUNT(*) AS c FROM allocation_runs").fetchone()["c"] == 2
 
 
+def test_allocation_runs_with_equal_timestamps_list_newest_insert_first(
+    db: Database, make_observation, make_span, t0
+):
+    # Regression: on coarse clocks two runs can share created_at; the later-inserted run
+    # must still be reported as the latest one (deterministic rowid tie-break).
+    obs = make_observation(value=60.0, unit="J", start=t0, end=t0 + timedelta(seconds=10))
+    span = make_span(span_id="a", start=t0, end=t0 + timedelta(seconds=5))
+    db.insert_spans([span])
+    db.insert_observations([obs])
+    records1, run1 = allocate([obs], [span])
+    db.replace_allocations([obs.observation_id], records1, run1)
+    records2, run2 = allocate([obs], [span])
+    db.replace_allocations([obs.observation_id], records2, run2)
+    fixed = run1.created_at.isoformat()
+    db.conn.execute("UPDATE allocation_runs SET created_at = ?", (fixed,))
+    runs = db.allocation_runs(limit=10)
+    assert [r.run_id for r in runs] == [run2.run_id, run1.run_id]
+
+
 def test_query_allocations_filters_and_pagination(db: Database, make_observation, make_span, t0):
     observations = [make_observation(value=60.0, unit="J", start=t0, end=t0 + timedelta(seconds=10))]
     spans = [
