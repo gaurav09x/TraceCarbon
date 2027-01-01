@@ -214,6 +214,41 @@ and how to add a measurement adapter. Allocation policies are versioned and regi
 policy), conservation and determinism tests, and recorded parameters. Changes to the SCI
 arithmetic require new tests for units, missing-input behaviour and hash stability.
 
+## Troubleshooting
+
+Commands below are marked **not run** unless they repeat a command already
+documented above; verify them on your machine before relying on them.
+
+### Install name: `tracecarbon` vs `tracecarbon-otel`
+
+- **Symptom:** `pip install tracecarbon` installs the wrong thing, or imports fail after installing by that name.
+- **Cause:** the distribution name is `tracecarbon-otel`; `tracecarbon` is the import package and CLI name.
+- **Fix (not run):** from the repository root, install the editable checkout with extras: `python -m pip install -e ".[api,demo,dev]"`, then check `python -c "import tracecarbon"`.
+
+### Missing `[api,demo,dev]` extras
+
+- **Symptom:** the API/demo/test commands fail with missing-module errors even though the package imports.
+- **Cause:** a bare editable install does not include the optional API, demo and dev dependencies.
+- **Fix (not run):** reinstall with all three extras: `python -m pip install -e ".[api,demo,dev]"` using the virtual-environment interpreter.
+
+### Port 8420 already in use
+
+- **Symptom:** `tracecarbon serve` exits because it cannot bind port 8420, or the browser shows an older instance.
+- **Cause:** another local server or the Docker Compose stack is already listening on 8420.
+- **Fix (not run):** stop the other instance first (for Compose: `docker compose down`), confirm nothing is listening on 8420, then start `tracecarbon serve` again.
+
+### Node version for `apps/web`
+
+- **Symptom:** `npm install`, lint, tests or the Vite build fail with engine/syntax errors in `apps/web`.
+- **Cause:** the local Node.js is older than the versions used by the project (CI uses Node 22).
+- **Fix (not run):** check `node --version` and `npm --version`, switch to Node 22 or newer, then rerun `npm ci` in `apps/web`.
+
+### Old `apps/web/dist` hiding a fresh build
+
+- **Symptom:** the served UI still shows old behaviour after changing web code.
+- **Cause:** `tracecarbon serve` serves the previously built bundle, and a stale `apps/web/dist` (or a copy under the package `webui` directory) shadows the new build.
+- **Fix (not run):** rebuild with `npm run build` in `apps/web`, recopy `apps/web/dist` to `packages/tracecarbon/src/tracecarbon/webui` if you copied it there before, restart the server, and hard-refresh the browser.
+
 ## Release checklist
 
 1. Update `CHANGELOG.md`, `packages/tracecarbon/src/tracecarbon/__init__.py` (`__version__`)
