@@ -1,0 +1,30 @@
+# Example Prometheus scrape config for the live validation runbook (issue #16).
+#
+# This file is an EXAMPLE with placeholder targets. It has not been run
+# against live Kepler or Scaphandre exporters on the maintainer host, and it
+# contains no real hostnames or secrets. Replace the placeholder host and
+# ports with your exporters' addresses before use, and check the config with:
+#
+#   promtool check config deploy/validation/prometheus.yml
+#
+# Scaphandre's raw /metrics output has no sample timestamps; scraping it
+# through Prometheus is what gives the samples timestamps TraceCarbon needs.
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  # Kepler exporter (placeholder host/port - replace with your exporter).
+  - job_name: kepler
+    static_configs:
+      - targets: ["kepler-host.example.invalid:9102"]
+        labels:
+          exporter: kepler
+
+  # Scaphandre Prometheus exporter (placeholder host/port - replace).
+  - job_name: scaphandre
+    static_configs:
+      - targets: ["scaphandre-host.example.invalid:8080"]
+        labels:
+          exporter: scaphandre
