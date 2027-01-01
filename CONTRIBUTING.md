@@ -23,6 +23,7 @@ never overstating what a number means. Contributions are reviewed with that in m
 
 * Browse the [`good first issue`](https://github.com/gaurav09x/TraceCarbon/labels/good%20first%20issue)
   and [`help wanted`](https://github.com/gaurav09x/TraceCarbon/labels/help%20wanted) labels.
+* Read the [FAQ](docs/FAQ.md) for short answers to common first questions.
 * Open a [Discussion](https://github.com/gaurav09x/TraceCarbon/discussions) for usage
   questions, method debates or a trial report.
 * Real-world validation on Linux hardware with RAPL/powercap and BTF is the highest-value

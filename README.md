@@ -681,7 +681,8 @@ Priorities, not promises or dates. The current state and open risks are in
 
 ## Contributing and license
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md). New
+See [docs/FAQ.md](docs/FAQ.md) for quick answers to common questions,
+[CONTRIBUTING.md](CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md). New
 contributors can start from the
 [`good first issue`](https://github.com/gaurav09x/TraceCarbon/labels/good%20first%20issue)
 and [`help wanted`](https://github.com/gaurav09x/TraceCarbon/labels/help%20wanted) labels,
