@@ -50,6 +50,14 @@ Run the exporters and Prometheus first, let the workload run over at least a few
 intervals, then fetch with TraceCarbon. Use a throwaway database so demo data cannot mix
 with real imports. Adjust URL, window start/end, step and identity flags to your host.
 
+A copy-ready example scrape config is in
+[`deploy/validation/prometheus.yml`](../deploy/validation/prometheus.yml). It
+is an example with placeholder targets and ports only: it was not run
+against live Kepler or Scaphandre exporters on the maintainer host. Replace
+the placeholders, then validate it with
+`promtool check config deploy/validation/prometheus.yml` if you have
+Prometheus.
+
 ### Kepler (one zone per query)
 
 ```bash
