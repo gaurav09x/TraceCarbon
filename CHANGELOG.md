@@ -25,6 +25,10 @@ All notable changes to TraceCarbon are documented here. The format follows
 
 ### Changed
 
+* The archived allocation-runs panel now tells a run with no allocated spans
+  apart from a run with allocated spans but missing archived shares: the
+  former shows an info notice and the latter a warning, and neither case is
+  shown as a zero result (PR #21).
 * README records that the POSIX PyPI quick-start was executed in a clean
   `python:3.12-slim` container on 2027-01-01, distinct from a bare-metal Linux/macOS run.
 * `.table-wrap` is now a positioned containing block, so a screen-reader-only table
