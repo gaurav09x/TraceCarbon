@@ -51,7 +51,7 @@ See [README.md](../README.md) and
 ## What is synthetic demo data?
 
 When you run `tracecarbon demo seed`, TraceCarbon populates the local SQLite database
-with a demo dataset (three services, ~5.6k spans, eight observations, one allocation run
+with a demo dataset (two services, ~5.6k spans, eight observations, one allocation run
 and two SCI reports). Every record is labelled `synthetic` in the sidebar, the overview,
 every affected table and every export, and carries synthetic warnings and limitations. It
 is not a measurement of any real system and must never be mixed into a real dataset
