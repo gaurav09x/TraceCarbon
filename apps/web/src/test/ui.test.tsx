@@ -2,7 +2,21 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { EvidenceBadge, Pagination } from '../components/ui';
-import { formatDuration, formatJoules, fmtSignificant, percent, targetLabel } from '../format';
+import {
+  classNames,
+  formatDuration,
+  formatJoules,
+  formatKwh,
+  formatWh,
+  fmtSignificant,
+  fromUtcInput,
+  percent,
+  prettyLabel,
+  prettyMethod,
+  shortId,
+  targetLabel,
+  toLocalInput,
+} from '../format';
 
 describe('format helpers', () => {
   it('formats joules, tiny scientific values and percentages', () => {
@@ -19,6 +33,51 @@ describe('format helpers', () => {
     expect(formatDuration(2500)).toBe('2.5 s');
     expect(formatDuration(125_000)).toBe('2.08 min');
     expect(formatDuration(null)).toBe('—');
+  });
+
+  it('formats kWh and Wh across boundaries', () => {
+    expect(formatKwh(3_600_000)).toBe('1 kWh');
+    expect(formatKwh(3600)).toBe('0.001 kWh');
+    expect(formatKwh(0)).toBe('0 kWh');
+    expect(formatKwh(null)).toBe('—');
+    expect(formatKwh(undefined)).toBe('—');
+    expect(formatWh(3600)).toBe('1 Wh');
+    expect(formatWh(7200)).toBe('2 Wh');
+    expect(formatWh(3599)).toBe('3,599 J');
+    expect(formatWh(0)).toBe('0 J');
+    expect(formatWh(null)).toBe('—');
+  });
+
+  it('shortens ids and prettifies labels and methods', () => {
+    expect(shortId(null)).toBe('—');
+    expect(shortId('')).toBe('—');
+    expect(shortId('abc')).toBe('abc');
+    expect(shortId('123456789012345')).toBe('123456789012345');
+    expect(shortId('1234567890123456')).toBe('1234567890…3456');
+    expect(shortId('1234567890123456', 10, 0)).toBe('1234567890…');
+    expect(shortId('1234567890123456', 10, -1)).toBe('1234567890…');
+    expect(prettyLabel('a_b_c')).toBe('a b c');
+    expect(prettyLabel('')).toBe('');
+    expect(prettyMethod('measured_platform_telemetry')).toBe('Measured · platform telemetry');
+    expect(prettyMethod('measured_hardware_counter')).toBe('Measured · hardware counter');
+    expect(prettyMethod('modeled_estimate')).toBe('Modelled estimate');
+    expect(prettyMethod('synthetic_fixture')).toBe('Synthetic fixture');
+    expect(prettyMethod('custom_method')).toBe('custom method');
+    expect(prettyMethod('')).toBe('');
+  });
+
+  it('converts datetime inputs and joins class names', () => {
+    expect(toLocalInput(null)).toBe('');
+    expect(toLocalInput('')).toBe('');
+    expect(toLocalInput('not-a-date')).toBe('');
+    expect(toLocalInput('2027-01-01T12:00:00Z')).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
+    expect(fromUtcInput('')).toBe('');
+    expect(fromUtcInput('2027-01-01T12:00')).toBe('2027-01-01T12:00:00.000Z');
+    expect(fromUtcInput('2027-01-01T12:00:30')).toBe('2027-01-01T12:00:30.000Z');
+    expect(fromUtcInput('not-a-date')).toBe('');
+    expect(classNames('a', false, null, undefined, 'b')).toBe('a b');
+    expect(classNames()).toBe('');
+    expect(classNames('')).toBe('');
   });
 
   it('describes targets by strongest identity', () => {
