@@ -33,6 +33,29 @@ Every observation carries its source, unit, time window, method, quality grade, 
 and raw reference. Missing SCI inputs produce `status: "incomplete"` and **no result** —
 TraceCarbon does not invent values.
 
+## What TraceCarbon does
+
+* **Receives OTel traces.** Accepts OTLP/HTTP protobuf or JSON at `POST /v1/traces` and
+  applies the redaction policy before it stores spans.
+* **Imports measurements.** Maps CodeCarbon CSV, PowerJoular CSV, Kepler and Scaphandre
+  Prometheus snapshots, Scaphandre JSON reports and generic JSON into observations with
+  source, unit, window, method and evidence class.
+* **Fetches from Prometheus.** Queries one Kepler or Scaphandre metric over an explicit
+  range and step through the CLI, the API or the Integrations page.
+* **Keeps one ledger.** Stores spans, observations, allocation runs, archived shares and
+  SCI reports in SQLite with tracked migrations.
+* **Correlates on demand.** Matches spans to observations by resource identity tier and
+  time overlap, and reports each match as correlated, ambiguous or unmatched.
+* **Allocates with a policy.** Divides matched observation energy with a versioned policy
+  (`concurrent-equal-share/v1` or `cpu-time-weighted/v1`), conserves energy and leaves
+  uncovered time unattributed.
+* **Calculates SCI.** Normalises declared inputs, refuses incomplete sets, shows every
+  step, and stores a report with a SHA-256 hash.
+* **Explains and exports.** The web UI, per-service breakdown, archived run view and
+  CSV, Markdown and JSON exports keep every number tied to its source and evidence class.
+* **Supports operators.** Optional bearer token, `tracecarbon prune` retention and a
+  Docker Compose stack with a collector and demo service.
+
 ## Architecture
 
 TraceCarbon is one Python package (`tracecarbon`), one SQLite ledger and four entry points:
@@ -133,7 +156,7 @@ python3 -m venv .venv
 ```
 
 Open <http://127.0.0.1:8420> for the UI and <http://127.0.0.1:8420/docs> for OpenAPI. The
-seeded dataset (three services, ~5.6k spans, eight observations, one allocation run and two
+seeded dataset (two services, ~5.6k spans, eight observations, one allocation run and two
 SCI reports) is **synthetic** and is marked as such in the sidebar, the overview, every
 affected table and every export. It is not a measurement of any real system.
 
@@ -144,19 +167,47 @@ npm run build`), running tests and browser checks.
 
 ## Screens
 
-| Overview | SCI workspace |
+All captures below are real browser captures of the running app (`tracecarbon serve`),
+taken on 2027-01-01 from the v0.2.1 build against a freshly seeded demo database
+(`tracecarbon demo seed --reset`) at desktop (1440×1000) and mobile (390×844) widths.
+The demo database is **synthetic**: every number in these images is a generated fixture,
+not a measurement of a real system. The script that takes them is
+[apps/web/e2e/ui-check.mjs](apps/web/e2e/ui-check.mjs).
+
+| Overview (`#/overview`) | SCI calculation result (`#/sci`) |
 |---|---|
 | ![Overview](docs/screenshots/desktop-overview.png) | ![SCI calculation result](docs/screenshots/desktop-sci-result.png) |
 
-| Trace detail (span selected) | Measurement detail |
+| Trace detail, span selected (`#/traces/:trace_id`) | Measurement detail drawer (`#/measurements`) |
 |---|---|
 | ![Trace detail](docs/screenshots/desktop-trace-detail-selected.png) | ![Measurement detail](docs/screenshots/desktop-measurement-detail.png) |
+
+| Archived allocation runs (`#/services`) | Integrations (`#/integrations`) |
+|---|---|
+| ![Archived allocation runs panel](docs/screenshots/desktop-archived-runs.png) | ![Integrations](docs/screenshots/desktop-integrations.png) |
+
+Every screen has a desktop and a mobile capture in
+[docs/screenshots/](docs/screenshots/):
+
+| Screen | Route | Desktop | Mobile |
+|---|---|---|---|
+| Overview with KPI strip, synthetic notice and latest allocation run | `#/overview` | [desktop](docs/screenshots/desktop-overview.png) | [mobile](docs/screenshots/mobile-overview.png) |
+| Services: correlation coverage, service ledger, allocation by service and window, archived allocation runs | `#/services` | [desktop](docs/screenshots/desktop-services.png) | [mobile](docs/screenshots/mobile-services.png) |
+| Archived allocation runs panel: run selector, run-stored totals and archived per-span shares | `#/services` | [desktop](docs/screenshots/desktop-archived-runs.png) | [mobile](docs/screenshots/mobile-archived-runs.png) |
+| Traces list with filters | `#/traces` | [desktop](docs/screenshots/desktop-traces.png) | [mobile](docs/screenshots/mobile-traces.png) |
+| Trace detail and waterfall | `#/traces/:trace_id` | [desktop](docs/screenshots/desktop-trace-detail.png) | [mobile](docs/screenshots/mobile-trace-detail.png) |
+| Trace detail with one span selected and its correlation and allocation | `#/traces/:trace_id` | [desktop](docs/screenshots/desktop-trace-detail-selected.png) | [mobile](docs/screenshots/mobile-trace-detail-selected.png) |
+| Measurements list | `#/measurements` | [desktop](docs/screenshots/desktop-measurements.png) | [mobile](docs/screenshots/mobile-measurements.png) |
+| Measurement detail with series coverage gaps and correlated traces | `#/measurements` | [desktop](docs/screenshots/desktop-measurement-detail.png) | [mobile](docs/screenshots/mobile-measurement-detail.png) |
+| SCI workspace with stored report history | `#/sci` | [desktop](docs/screenshots/desktop-sci.png) | [mobile](docs/screenshots/mobile-sci.png) |
+| SCI incomplete report: no result, missing inputs listed | `#/sci` | [desktop](docs/screenshots/desktop-sci-incomplete.png) | [mobile](docs/screenshots/mobile-sci-incomplete.png) |
+| SCI complete report: derived result, inputs and provenance | `#/sci` | [desktop](docs/screenshots/desktop-sci-result.png) | [mobile](docs/screenshots/mobile-sci-result.png) |
+| Integrations: import adapters and Kepler/Scaphandre fetch form | `#/integrations` | [desktop](docs/screenshots/desktop-integrations.png) | [mobile](docs/screenshots/mobile-integrations.png) |
 
 Routes: `#/overview`, `#/services`, `#/traces`, `#/traces/:trace_id`, `#/measurements`,
 `#/sci`, `#/integrations`. The interface uses a restrained dark "evidence ledger" style
 with local fonts (JetBrains Mono, IBM Plex Sans), 44px controls, keyboard skip link,
-visible focus, reduced-motion handling and mobile layouts. More captures (including mobile)
-are in [docs/screenshots/](docs/screenshots/).
+visible focus, reduced-motion handling and mobile layouts.
 
 ## Sending OpenTelemetry traces
 
@@ -482,7 +533,7 @@ Versioned routes under `/api/v1/*`: `health`, `overview`, `adapters`, `services`
 `fetch/kepler`, `fetch/scaphandre`,
 `sci/calculate`, `sci/reports`, `sci/reports/{report_id}`,
 `sci/reports/{report_id}/export`, `export/observations`, `export/allocations`,
-`export/unattributed`. OTLP/HTTP is
+`export/unattributed`, `export/allocation-runs`. OTLP/HTTP is
 received at `POST /v1/traces`; OpenAPI is served at `/openapi.json` and `/docs`. Measurement
 detail responses include series coverage gaps and correlated traces derived from the stored
 ledger.
@@ -490,7 +541,7 @@ ledger.
 ## Tests and quality gates
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -q                 # 349 tests
+.\.venv\Scripts\python.exe -m pytest -q                 # 357 tests
 .\.venv\Scripts\python.exe -m ruff check packages tests apps/demo-service deploy/demo-measurements
 .\.venv\Scripts\python.exe -m ruff format --check packages tests apps/demo-service deploy/demo-measurements
 .\.venv\Scripts\python.exe -m mypy packages/tracecarbon/src
@@ -525,7 +576,9 @@ Compose stack, and dependency review. See [docs/DEVELOPMENT.md](docs/DEVELOPMENT
 - [Research](docs/RESEARCH.md) · [Competitor analysis](docs/COMPETITOR_ANALYSIS.md) · [Standards and compatibility](docs/STANDARDS_AND_COMPATIBILITY.md) · [Product differentiation](docs/PRODUCT_DIFFERENTIATION.md)
 - [Architecture](docs/ARCHITECTURE.md) · [Data model](docs/DATA_MODEL.md) · [Technical decisions (ADRs)](docs/TECHNICAL_DECISIONS.md)
 - [Measurement and attribution](docs/MEASUREMENT_AND_ATTRIBUTION.md) · [SCI methodology](docs/SCI_METHODOLOGY.md)
-- [Security notes](docs/SECURITY.md) ? [Development guide](docs/DEVELOPMENT.md) ? [Release guide](docs/RELEASE.md) ? [Examples](docs/EXAMPLES.md) ? [Launch kit](docs/OUTREACH.md) ? [Skills and tooling](docs/SKILLS_AND_TOOLING.md)
+- [API and CSV exports](docs/API.md) · [Examples and expected results](docs/EXAMPLES.md) · [Live validation runbook](docs/LIVE_VALIDATION.md) · [Scheduled retention examples](docs/RETENTION.md)
+- [Security notes](docs/SECURITY.md) · [Development guide](docs/DEVELOPMENT.md) · [Release guide](docs/RELEASE.md) · [Launch kit](docs/OUTREACH.md) · [Skills and tooling](docs/SKILLS_AND_TOOLING.md)
+- [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [License (Apache-2.0)](LICENSE)
 
 ## Known limitations (short list)
 
@@ -591,8 +644,10 @@ Compose stack, and dependency review. See [docs/DEVELOPMENT.md](docs/DEVELOPMENT
   panel that lists archived runs and opens one run's record, stored totals and archived
   per-span shares (paginated) from the existing `GET /api/v1/allocations/runs` and
   `GET /api/v1/allocations/runs/{run_id}` endpoints. Shares are labelled as surviving
-  history only, runs with no archived shares stay visible as missing (not zero), and
-  shares or totals are never summed across runs or policies. The
+  history only, and shares or totals are never summed across runs or policies. When a
+  run has no archived shares, the panel shows a warning if the run record says spans were
+  allocated and an info notice if no spans were allocated; neither case is shown as a zero
+  result. The
   [live validation runbook](docs/LIVE_VALIDATION.md) tracks the open Kepler/Scaphandre
   hardware check (issue #16); no live hardware validation is claimed yet.
 
@@ -613,8 +668,10 @@ Priorities, not promises or dates. The current state and open risks are in
   (`tracecarbon export allocation-runs` and `GET /api/v1/export/allocation-runs`, contributed
   in PR #19); POSIX shell quick-starts alongside PowerShell; opt-in systemd/cron scheduled
   retention templates with dry-run-first guidance.
-* **Unreleased (issue #14):** read-only archived allocation-run view on the Services page
-  with provenance, run-stored totals and paginated surviving-history shares.
+* **Merged since v0.2.1 (issue #14, PR #22 and PR #21):** read-only archived allocation-run
+  view on the Services page with provenance, run-stored totals and paginated
+  surviving-history shares. The panel now separates a run with no allocated spans from a
+  run with allocated spans but missing archived shares (PR #21).
 * **Next (v0.2.x / v0.3):** live validation of Scaphandre and Kepler on a Linux host with
   RAPL/powercap and BTF; harden from real user feedback.
 * **Later:** adopt GSF SCI-for-OTel semantic conventions if and when they reach a stable

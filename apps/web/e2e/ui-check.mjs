@@ -24,7 +24,8 @@
 //
 // The check visits every screen at desktop and mobile widths, asserts the synthetic banner,
 // fails on console or page errors, checks that form controls have accessible names, runs
-// axe-core, and writes screenshots for review.
+// axe-core, and writes screenshots for review. It also captures the top 1600 px of the
+// Services page's archived allocation-runs panel (`<pass>-archived-runs.png`).
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -211,6 +212,26 @@ async function runPass(browser, passName, viewport) {
     check(panelText.includes(selectedName), `${passName} trace-detail: selected span "${selectedName}" is not shown in the detail panel`);
     await page.screenshot({ path: path.join(screenshotDir, `${passName}-trace-detail-selected.png`), fullPage: true });
   }
+
+  // Archived allocation-runs panel on the Services page: it opens the latest run by default.
+  await page.goto(`${baseUrl}/#/services`, { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('#archived-run-totals', { timeout: 15000 });
+  await settle(page);
+  await page.waitForTimeout(150);
+  for (const problem of await scanControls(page, `${passName}/archived-runs`)) failures.push(problem);
+  const archivedPanel = page
+    .locator('.panel')
+    .filter({ has: page.getByRole('heading', { name: 'Archived allocation runs' }) });
+  const archivedBox = await archivedPanel.evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    return { x: rect.left + window.scrollX, y: rect.top + window.scrollY, width: rect.width, height: rect.height };
+  });
+  // Top 1600px of the panel: the full share table is many screens tall (paginated, up to 50 rows).
+  await page.screenshot({
+    path: path.join(screenshotDir, `${passName}-archived-runs.png`),
+    fullPage: true,
+    clip: { x: archivedBox.x, y: archivedBox.y, width: archivedBox.width, height: Math.min(archivedBox.height, 1600) },
+  });
 
   // Measurements interaction: select the first observation.
   await page.goto(`${baseUrl}/#/measurements`, { waitUntil: 'domcontentloaded' });

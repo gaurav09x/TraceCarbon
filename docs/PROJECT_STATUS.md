@@ -34,7 +34,7 @@ below are copied from real runs, not projections.
 | 2 — Architecture and schemas | Done | Boundaries, five separate data categories, evidence-class rules, correlation tiers, allocation policies, incomplete-SCI refusal, 21 ADRs | [ARCHITECTURE.md](ARCHITECTURE.md), [DATA_MODEL.md](DATA_MODEL.md), [TECHNICAL_DECISIONS.md](TECHNICAL_DECISIONS.md) |
 | 3 — Deterministic core | Done | Units, schemas, redaction-aware OTLP decoding, correlation, versioned allocation policy registry (`concurrent-equal-share/v1` default + `cpu-time-weighted/v1`) with conservation, SCI engine with hashing and Markdown export | Unit + integration tests in `tests/`; deterministic fixtures only |
 | 4 — End-to-end integration | Done (local processes, Compose and CI Compose smoke test) | SQLite storage with migration v3 (v2 adds current-state `allocation_unattributed` backfilled from run history; v3 adds append-only `allocation_history` backfilled from current shares), six working adapters + synthetic generator + two honestly listed planned adapters, Kepler and Scaphandre HTTP snapshot fetchers (CLI `fetch kepler` / `fetch scaphandre`, `POST /api/v1/fetch/kepler` / `POST /api/v1/fetch/scaphandre`), import API/CLI, OTLP receiver (protobuf/JSON, optional gzip), instrumented demo service, Collector config, Compose stack, one-shot feeder (now also stores a synthetic SCI report), served web UI. Every adapter's `sample_command` is tested to import with its own id | The complete pipeline ran as **local processes**, as the **Docker Compose** stack (local), and in the CI `docker` job's **Compose smoke test** on GitHub's Ubuntu runner with the real Collector forwarding gzip-compressed OTLP. The local run exposed and fixed two integration bugs (see §3). Real CodeCarbon 3.3.3 and PowerJoular 2.0.0 output was also imported, and the Kepler fetcher was run against a real Prometheus 3.17.0 (see *Real-world validation* in §3), which exposed and fixed a CodeCarbon timestamp-offset trap and a PowerJoular sentinel-row bug. The Collector config uses the 0.167.0 exporter-level batching replacement for the deprecated `batch` processor |
-| 5 — UI | Done | React 19 + TypeScript + Vite app in `apps/web`: Overview, Service explorer, Traces, Trace detail, Measurements, SCI workspace, Integrations. "Evidence ledger" design system, local fonts, responsive, reduced-motion, keyboard skip link, axe checks. Measurement detail shows series coverage gaps and clickable correlated traces | Lint, typecheck, Vitest, build, `npm audit` and Playwright+axe e2e passed on Edge, Playwright Chromium and Playwright Firefox (the last two both locally and in CI against the Compose stack); 22 screenshots in `docs/screenshots/`, 44 per Chromium+Firefox run |
+| 5 — UI | Done | React 19 + TypeScript + Vite app in `apps/web`: Overview, Service explorer, Traces, Trace detail, Measurements, SCI workspace, Integrations. "Evidence ledger" design system, local fonts, responsive, reduced-motion, keyboard skip link, axe checks. Measurement detail shows series coverage gaps and clickable correlated traces | Lint, typecheck, Vitest, build, `npm audit` and Playwright+axe e2e passed on Edge, Playwright Chromium and Playwright Firefox (the last two both locally and in CI against the Compose stack); 24 screenshots in `docs/screenshots/` (48 per Chromium+Firefox run) |
 | 6 — Hardening | Done | Threat model, CSP middleware, import body cap and decoded OTLP body cap (`TRACECARBON_MAX_IMPORT_BYTES`, `TRACECARBON_MAX_OTLP_BYTES`), bounded gzip decompression, attribute allow-lists and sensitive-key dropping, configurable redaction (`TRACECARBON_REDACT_PATTERNS`, `TRACECARBON_EXTRA_SPAN_ATTRIBUTES`), request-scoped DB access, CSP and body-cap tests, input validation, error paths, UI accessibility test, retention/deletion and measurement-agent least-privilege docs | [SECURITY.md](../SECURITY.md), [docs/SECURITY.md](SECURITY.md). CSP applies to everything except `/docs`, `/redoc`, `/openapi.json`. Environment changes require a restart and are not applied retroactively to stored rows. The explicitly invoked Kepler and Scaphandre fetchers are the only outbound HTTP clients in the package: no redirects, no URL credentials, bounded timeout and response size (see §7) |
 | 7 — OSS release preparation | Done | README (including Architecture, API and Roadmap), LICENSE, CONTRIBUTING, CODE_OF_CONDUCT, SECURITY, CHANGELOG, 14 docs, bug/feature/integration-proposal issue templates, PR template, Dependabot (with ignore rules for TypeScript majors and Python base-image majors), CI (lint, format check, Python matrix, web, Trivy image scan, Compose smoke test, browser e2e on Chromium and Firefox against the Compose stack, dependency review) and release workflows, `.env.example`, clean-wheel install check, public GitHub repository with vulnerability alerts, Dependabot security updates and secret scanning + push protection enabled | CI green on `main` (latest run `52498285690`; earlier `52482514976`, `52474826502`, `52467634059`, `52469021495`, `52470483565`, `52471234247`, `52471755723`) and on merged PRs #9–#12, each including dependency review. The Docker job now also runs the full Compose stack on the runner and the browser e2e check against it (§3). The first CI run exposed two failures that were fixed (see §3) |
 
@@ -141,15 +141,22 @@ Commands run in `apps/web` after the last source edit:
 | `npm audit --audit-level=high` | `found 0 vulnerabilities` |
 | `npm run test:e2e` | Passed against a seeded server on `127.0.0.1:8420` using Microsoft Edge (Playwright + axe): *"routes rendered, interactions worked, no console errors, no serious/critical axe violations."* Passed again against a fresh, **unseeded** database populated only by the Compose feeder (temp server on `127.0.0.1:8421`), 22 screenshots in a temp directory (§3, Compose section). Passed on 2026-12-29 with `TRACECARBON_BROWSERS=chromium,firefox` against a seeded server on port 8422 (bundled Chromium 161.0.8219.4 and Firefox 162.0.1; 44 screenshots, same verdict), and the default local-Edge mode was re-run on port 8422 (exit 0, 22 screenshots). In CI, the same Chromium+Firefox run passed against the live Compose stack (§3). On 2026-12-31 the same Chromium+Firefox command passed against a freshly seeded database on port 8423 after adding keyboard-accessible wrappers (`tabIndex`, `role="group"`, `aria-label`) to the new breakdown and Kepler summary tables, which the first run had flagged as serious `scrollable-region-focusable` axe violations |
 
-The e2e run regenerated all 22 screenshots in `docs/screenshots/` (11 desktop + 11
-mobile, including the selected span, measurement detail with coverage gaps and correlated
-trace links, SCI incomplete/result states and Integrations). It was run after reseeding
-`data/ui-check.db` with the default synthetic demo, so the SCI history contains only the
-reports created during that run.
+The e2e run regenerated the 22 screenshots the script wrote then in `docs/screenshots/`
+(11 desktop + 11 mobile, including the selected span, measurement detail with coverage
+gaps and correlated trace links, SCI incomplete/result states and Integrations). It was
+run after reseeding `data/ui-check.db` with the default synthetic demo, so the SCI history
+contains only the reports created during that run.
+
+On 2027-01-01 the script also captures the Services page's archived allocation-runs panel
+(`desktop-archived-runs.png`, `mobile-archived-runs.png`; top 1600 px of the panel, because
+the paginated share table is many screens tall). A default local-Edge run against a freshly
+seeded demo passed and regenerated all 24 screenshots (12 desktop + 12 mobile) in
+`docs/screenshots/`.
 
 What the e2e script exercises: loading all seven routes at desktop and mobile widths;
 filtering/searching traces; selecting a span to reveal its correlation and allocation;
-running the allocation policy; opening a measurement detail; submitting an incomplete SCI
+running the allocation policy; opening a measurement detail; reading the archived
+allocation-runs panel; submitting an incomplete SCI
 request (expects no result and listed missing inputs) and a complete one (expects a
 stored report); checking the synthetic banner; failing on console/page errors, unlabelled
 controls, or serious/critical axe violations. Vitest covers the measurement detail's
@@ -677,7 +684,7 @@ Implemented the versioned policy registry in `allocation.py` and added
   otherwise Playwright's bundled Chromium);
 * prefixes screenshots and failure labels with the browser name when `TRACECARBON_BROWSERS`
   is set, so engines never overwrite each other's output (the default local run still
-  writes the unprefixed 22 screenshots in `docs/screenshots/`);
+  writes the unprefixed `desktop-*`/`mobile-*` screenshots in `docs/screenshots/`);
 * ignores Firefox's `NS_BINDING_ABORTED` for requests cancelled by fast navigation,
   alongside Chromium's `net::ERR_ABORTED` (the first Firefox run failed with exactly two
   such console entries; no functional check failed).
