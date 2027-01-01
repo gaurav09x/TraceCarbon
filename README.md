@@ -592,7 +592,7 @@ Compose stack, and dependency review. See [docs/DEVELOPMENT.md](docs/DEVELOPMENT
   per-span shares (paginated) from the existing `GET /api/v1/allocations/runs` and
   `GET /api/v1/allocations/runs/{run_id}` endpoints. Shares are labelled as surviving
   history only, runs with no archived shares stay visible. The panel distinguishes a run with no allocated spans (info notice) from a run with allocated spans but missing archived shares (warning), and neither case is shown as a zero result. The panel distinguishes a run with no allocated spans (info notice) from a run with allocated spans but missing archived shares (warning), and neither case is shown as a zero result. The panel distinguishes a run with no allocated spans (info notice) from a run with allocated spans but missing archived shares (warning), and neither case is shown as a zero result as missing (not zero), and
-  shares or totals are never summed across runs or policies. The
+  Shares or totals are never summed across runs or policies. The
   [live validation runbook](docs/LIVE_VALIDATION.md) tracks the open Kepler/Scaphandre
   hardware check (issue #16); no live hardware validation is claimed yet.
 
