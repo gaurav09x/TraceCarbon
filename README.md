@@ -591,7 +591,7 @@ Compose stack, and dependency review. See [docs/DEVELOPMENT.md](docs/DEVELOPMENT
   panel that lists archived runs and opens one run's record, stored totals and archived
   per-span shares (paginated) from the existing `GET /api/v1/allocations/runs` and
   `GET /api/v1/allocations/runs/{run_id}` endpoints. Shares are labelled as surviving
-  history only, runs with no archived shares stay visible as missing (not zero), and
+  history only, runs with no archived shares stay visible. The panel distinguishes a run with no allocated spans (info notice) from a run with allocated spans but missing archived shares (warning), and neither case is shown as a zero result. The panel distinguishes a run with no allocated spans (info notice) from a run with allocated spans but missing archived shares (warning), and neither case is shown as a zero result. The panel distinguishes a run with no allocated spans (info notice) from a run with allocated spans but missing archived shares (warning), and neither case is shown as a zero result as missing (not zero), and
   shares or totals are never summed across runs or policies. The
   [live validation runbook](docs/LIVE_VALIDATION.md) tracks the open Kepler/Scaphandre
   hardware check (issue #16); no live hardware validation is claimed yet.
@@ -613,7 +613,7 @@ Priorities, not promises or dates. The current state and open risks are in
   (`tracecarbon export allocation-runs` and `GET /api/v1/export/allocation-runs`, contributed
   in PR #19); POSIX shell quick-starts alongside PowerShell; opt-in systemd/cron scheduled
   retention templates with dry-run-first guidance.
-* **Unreleased (issue #14):** read-only archived allocation-run view on the Services page
+* **Unreleased:** read-only archived allocation-run view on the Services page
   with provenance, run-stored totals and paginated surviving-history shares.
 * **Next (v0.2.x / v0.3):** live validation of Scaphandre and Kepler on a Linux host with
   RAPL/powercap and BTF; harden from real user feedback.
