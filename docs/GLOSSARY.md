@@ -16,18 +16,19 @@ they are not edited after the fact. *Kind: measurement.*
 
 ## Evidence class
 
-A category describing how an observation was obtained, for example
-whether it was directly measured, estimated by a provider, or derived
-from another signal. The evidence class tells a reader how much trust
-to place in the observation. *Kind: model (classification of a
-measurement).*
+A label on an observation describing how that observation was obtained,
+for example whether it was directly measured, estimated by a provider,
+or derived from another signal. It describes the observation itself and
+tells a reader how much trust to place in it. *Kind: label describing
+an observation.*
 
 ## Quality grade
 
-A rating of how complete and reliable an observation or result is,
-based on checks such as missing fields, stale timestamps, or
-inconsistent units. Lower grades flag values that should be treated
-with caution. *Kind: derived result.*
+A label on an observation describing how complete and reliable that
+observation is, based on checks such as missing fields, stale
+timestamps, or inconsistent units. A lower grade flags an observation
+that should be treated with caution. *Kind: label describing an
+observation.*
 
 ## Correlation
 
@@ -52,16 +53,16 @@ still add up. *Kind: derived result.*
 
 ## Conservation ratio
 
-A check that allocated energy plus unattributed energy equals the
-original measured total. A ratio of 1 means nothing was lost or double
-counted during allocation. *Kind: derived result.*
+The share of energy that was allocated, shown to users as **Coverage**:
+allocated / (allocated + unattributed). A value of 1 means all of the
+energy was allocated to a workload and none was left unattributed;
+lower values mean a larger unattributed share. *Kind: derived result.*
 
 ## Policy
 
-A declared set of rules that controls how TraceCarbon interprets
-inputs, such as which allocation rule to use, which carbon intensity
-source applies, or what quality grade is acceptable. Policies make
-assumptions explicit and reproducible. *Kind: model.*
+The allocation rule and its parameters: which rule is used to split a
+shared total between workloads, and the settings that rule takes.
+Recording the policy makes an allocation reproducible. *Kind: model.*
 
 ## Archived run
 
