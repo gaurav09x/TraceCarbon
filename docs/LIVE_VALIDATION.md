@@ -30,6 +30,14 @@ If you can run either exporter on a Linux host, comment on issue #16 with the re
 
 Record the exact values; do not generalize from a VM to bare metal.
 
+First run the read-only host check (a check only, not validation — it starts no exporter and reads no energy counters):
+
+```bash
+bash scripts/check-live-validation-host.sh
+```
+
+It prints the kernel, architecture, `/sys/class/powercap` paths, BTF presence, cgroup v2, and the unprivileged eBPF setting, with a pass/fail summary for RAPL and BTF. On a host without powercap or BTF (for example WSL2) it reports those blockers and exits non-zero.
+
 - [ ] Linux distribution, kernel (`uname -sr`), architecture, bare metal or VM/container.
 - [ ] RAPL/powercap readable: `ls /sys/class/powercap/intel-rapl:0/` and a readable
       `energy_uj` (permissions, `--privileged` vs mounted path).
