@@ -521,6 +521,7 @@ Compose stack, and dependency review. See [docs/DEVELOPMENT.md](docs/DEVELOPMENT
 
 ## Documentation
 
+- [Glossary](docs/GLOSSARY.md)
 - [Project status and verification record](docs/PROJECT_STATUS.md)
 - [Research](docs/RESEARCH.md) · [Competitor analysis](docs/COMPETITOR_ANALYSIS.md) · [Standards and compatibility](docs/STANDARDS_AND_COMPATIBILITY.md) · [Product differentiation](docs/PRODUCT_DIFFERENTIATION.md)
 - [Architecture](docs/ARCHITECTURE.md) · [Data model](docs/DATA_MODEL.md) · [Technical decisions (ADRs)](docs/TECHNICAL_DECISIONS.md)
