@@ -45,6 +45,7 @@ All notable changes to TraceCarbon are documented here. The format follows
   SCI report (PR #62).
 * `tracecarbon sci export` exports a saved SCI report as Markdown or JSON (PR #63).
 * Observation CSV exports can filter by host name or ID and by container ID in the CLI and API (PR #65).
+* Minimal reverse-proxy and TLS deployment guide (`docs/DEPLOYMENT.md`) covering loopback binding, `TRACECARBON_API_TOKEN`, Caddy/nginx route restrictions, backups/retention, and alpha boundaries (#79).
 
 ### Changed
 

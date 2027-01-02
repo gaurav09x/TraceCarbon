@@ -52,7 +52,7 @@ scopes, per-client tokens, expiry, revocation list, rate limiting or audit log. 
 holding it can read all data, write OTLP/imports, rewrite allocations and call the fetch
 route. Generate random tokens with
 `python -c "import secrets; print(secrets.token_urlsafe(32))"`, keep them out of source
-control and logs, and send them only over TLS (terminate TLS at a reverse proxy;
+control and logs, and send them only over TLS (terminate TLS at a reverse proxy — see [DEPLOYMENT.md](DEPLOYMENT.md);
 TraceCarbon itself has none). To rotate, generate a new token, update all clients (feeder,
 Collector, proxy, scripts, browser tabs) and restart the server; there is no overlap
 window.
