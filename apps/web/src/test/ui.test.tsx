@@ -1,7 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { EvidenceBadge, Pagination } from '../components/ui';
+import { ErrorNotice, EvidenceBadge, Pagination } from '../components/ui';
 import {
   classNames,
   formatDuration,
@@ -96,6 +96,35 @@ describe('EvidenceBadge', () => {
     const badge = screen.getByText('Allocated');
     expect(badge).toHaveClass('evidence', 'is-allocated');
     expect(badge).toHaveAttribute('title', expect.stringContaining('not a measurement'));
+  });
+});
+
+describe('ErrorNotice', () => {
+  it('announces the message and full request id without changing retry', async () => {
+    const user = userEvent.setup();
+    const retry = vi.fn();
+    const requestId = '123456789012345678901234567890ab';
+    const { rerender } = render(<ErrorNotice message="Server error" requestId={requestId} onRetry={retry} />);
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent('Server error');
+    expect(alert).toHaveTextContent(`Request ID: ${requestId}`);
+    expect(within(alert).getByText(requestId)).toBeVisible();
+    await user.tab();
+    expect(within(alert).getByRole('button', { name: 'Retry' })).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(retry).toHaveBeenCalledOnce();
+
+    rerender(<ErrorNotice message="Network error" requestId={null} onRetry={retry} />);
+    expect(screen.getByRole('alert')).toHaveTextContent('Network error');
+    expect(screen.queryByText(/Request ID:/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeVisible();
+  });
+
+  it('omits the request id and retry button when neither is available', () => {
+    render(<ErrorNotice message="Unknown error" />);
+    expect(screen.getByRole('alert')).toHaveTextContent('Unknown error');
+    expect(screen.queryByText(/Request ID:/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
   });
 });
 

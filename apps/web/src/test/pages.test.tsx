@@ -735,10 +735,11 @@ const SCAPHANDRE_RESULT: ScaphandreFetchResponse = {
   },
 };
 
-function jsonResponse(payload: unknown, status = 200): Response {
+function jsonResponse(payload: unknown, status = 200, headers: Record<string, string> = {}): Response {
   return {
     ok: status >= 200 && status < 300,
     status,
+    headers: new Headers(headers),
     json: async () => payload,
     text: async () => JSON.stringify(payload),
   } as unknown as Response;
@@ -862,7 +863,7 @@ function installFetch(tracesTotal = TRACES.total) {
     if (path === '/api/v1/allocations/runs') {
       if (archivedMode === 'pending') return new Promise<Response>(() => {});
       if (archivedMode === 'unauthorized') return jsonResponse({ detail: 'authentication required' }, 401);
-      if (archivedMode === 'fail') return jsonResponse({ detail: 'runs store unavailable' }, 500);
+      if (archivedMode === 'fail') return jsonResponse({ detail: 'runs store unavailable' }, 500, { 'X-Request-ID': 'req-runs' });
       if (archivedMode === 'empty') return jsonResponse({ runs: [], total: 0 });
       return jsonResponse({ runs: [ARCHIVED_RUN, EMPTY_HISTORY_RUN, NO_ALLOCATIONS_RUN], total: 3 });
     }
@@ -923,6 +924,16 @@ afterEach(() => {
 });
 
 describe('Overview', () => {
+  it('shows the request id of the overview API failure in the alert', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      if (String(input) === '/api/v1/health') return jsonResponse(HEALTH);
+      return jsonResponse({ detail: 'Overview failed' }, 503, { 'X-Request-ID': 'req-overview' });
+    }));
+    renderAt('#/overview');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Overview failed');
+    expect(screen.getByRole('alert')).toHaveTextContent('Request ID: req-overview');
+  });
+
   it('shows the synthetic banner and stored totals', async () => {
     renderAt('#/overview');
     expect((await screen.findAllByText(/This ledger contains synthetic demo data/i)).length).toBeGreaterThan(0);
@@ -1094,10 +1105,12 @@ describe('Archived allocation runs (#14)', () => {
     archivedMode = 'fail';
     renderAt('#/services');
     expect(await screen.findByText('runs store unavailable')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('Request ID: req-runs');
     expect(screen.queryByRole('heading', { name: 'Run record · alr-archived-1' })).not.toBeInTheDocument();
     archivedMode = 'ok';
     await user.click(screen.getByRole('button', { name: /Retry/ }));
     expect(await screen.findByRole('heading', { name: 'Run record · alr-archived-1' })).toBeInTheDocument();
+    expect(screen.queryByText('req-runs')).not.toBeInTheDocument();
   });
 });
 
