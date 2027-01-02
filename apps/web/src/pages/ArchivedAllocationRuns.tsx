@@ -311,7 +311,7 @@ export function ArchivedAllocationRunsPanel() {
         {runs.loading && !runs.data && <Loading label="Loading archived allocation runs" />}
         {runs.error && runs.errorStatus === 401 && <TokenRequiredNotice />}
         {runs.error && runs.errorStatus !== 401 && (
-          <ErrorNotice message={runs.error} onRetry={runs.reload} />
+          <ErrorNotice message={runs.error} requestId={runs.errorRequestId} onRetry={runs.reload} />
         )}
 
         {runs.data && (
@@ -343,7 +343,7 @@ export function ArchivedAllocationRunsPanel() {
               </Notice>
             )}
             {detail.error && detail.errorStatus !== 401 && detail.errorStatus !== 404 && (
-              <ErrorNotice message={detail.error} onRetry={detail.reload} />
+              <ErrorNotice message={detail.error} requestId={detail.errorRequestId} onRetry={detail.reload} />
             )}
             {detail.data && !detail.error && (
               <RunDetail detail={detail.data} offset={offset} onPage={setOffset} />

@@ -21,6 +21,8 @@ All notable changes to TraceCarbon are documented here. The format follows
   random 32-hex id). New opt-in `TRACECARBON_ACCESS_LOG=text|json` (default `off`)
   emits one structured line per request to the `tracecarbon.access` logger without
   query strings, headers, bodies or tokens; invalid values fail startup.
+* Web data-load error notices now show the response `X-Request-ID` when available,
+  so users can quote it when asking for help (#89).
 * Added ADR-023 recording the security-boundary decision.
 * Minimal reverse-proxy and TLS deployment guide (`docs/DEPLOYMENT.md`, PR #84) covering
   loopback binding, `TRACECARBON_API_TOKEN`, fetch target policy, Caddy/nginx route

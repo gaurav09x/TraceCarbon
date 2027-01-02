@@ -153,7 +153,7 @@ export function App() {
   } else if (section === 'integrations') {
     page = <IntegrationsPage />;
   } else {
-    page = <OverviewPage overview={overview.data} loading={overview.loading && !overview.data} error={overview.error} onRetry={overview.reload} />;
+    page = <OverviewPage overview={overview.data} loading={overview.loading && !overview.data} error={overview.error} errorRequestId={overview.errorRequestId} onRetry={overview.reload} />;
   }
 
   const authRequired = health.errorStatus === 401;

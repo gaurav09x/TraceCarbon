@@ -212,12 +212,19 @@ export function Loading({ label = 'Loading ledger data' }: { label?: string }) {
   );
 }
 
-export function ErrorNotice({ message, onRetry }: { message: string; onRetry?: () => void }) {
+export function ErrorNotice({ message, requestId, onRetry }: { message: string; requestId?: string | null; onRetry?: () => void }) {
   return (
     <div className="notice is-danger" role="alert">
       <span className="notice-tag">Error</span>
       <div className="row-between" style={{ flex: 1 }}>
-        <span>{message}</span>
+        <div style={{ minWidth: 0 }}>
+          <span>{message}</span>
+          {requestId && (
+            <div className="field-hint" style={{ overflowWrap: 'anywhere' }}>
+              Request ID: <span className="mono">{requestId}</span>
+            </div>
+          )}
+        </div>
         {onRetry && (
           <button type="button" className="btn is-small" onClick={onRetry}>
             <Icon name="retry" size={14} /> Retry

@@ -794,7 +794,7 @@ export function SciPage() {
             {history.loading && !history.data && <Loading label="Loading SCI reports" />}
             {history.error && (
               <div style={{ padding: 16 }}>
-                <ErrorNotice message={history.error} onRetry={history.reload} />
+                <ErrorNotice message={history.error} requestId={history.errorRequestId} onRetry={history.reload} />
               </div>
             )}
             {history.data && history.data.reports.length === 0 && (

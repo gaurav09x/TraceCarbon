@@ -7,6 +7,7 @@ export interface ApiState<T> {
   loading: boolean;
   error: string | null;
   errorStatus: number | null;
+  errorRequestId: string | null;
   reload: () => void;
 }
 
@@ -16,6 +17,7 @@ interface Result<T> {
   data: T | null;
   error: string | null;
   errorStatus: number | null;
+  errorRequestId: string | null;
 }
 
 /**
@@ -32,6 +34,7 @@ export function useApi<T>(path: string | null): ApiState<T> {
     data: null,
     error: null,
     errorStatus: null,
+    errorRequestId: null,
   });
   const [nonce, setNonce] = useState(0);
 
@@ -41,7 +44,7 @@ export function useApi<T>(path: string | null): ApiState<T> {
     apiGet<T>(path, controller.signal)
       .then((payload) => {
         if (!controller.signal.aborted) {
-          setResult({ path, token, data: payload, error: null, errorStatus: null });
+          setResult({ path, token, data: payload, error: null, errorStatus: null, errorRequestId: null });
         }
       })
       .catch((err: unknown) => {
@@ -52,6 +55,7 @@ export function useApi<T>(path: string | null): ApiState<T> {
           data: prev.path === path && prev.token === token ? prev.data : null,
           error: errorMessage(err),
           errorStatus: err instanceof ApiError ? err.status : null,
+          errorRequestId: err instanceof ApiError ? err.requestId : null,
         }));
       });
     return () => controller.abort();
@@ -65,6 +69,7 @@ export function useApi<T>(path: string | null): ApiState<T> {
     loading: path !== null && !isCurrent,
     error: isCurrent ? result.error : null,
     errorStatus: isCurrent ? result.errorStatus : null,
+    errorRequestId: isCurrent ? result.errorRequestId : null,
     reload,
   };
 }

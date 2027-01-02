@@ -356,7 +356,7 @@ export function AllocationBreakdownPanel({ services }: { services: string[] }) {
         )}
 
         {breakdown.loading && !data && <Loading label="Loading allocation breakdown" />}
-        {breakdown.error && <ErrorNotice message={breakdown.error} onRetry={breakdown.reload} />}
+        {breakdown.error && <ErrorNotice message={breakdown.error} requestId={breakdown.errorRequestId} onRetry={breakdown.reload} />}
 
         {data && (
           <>
