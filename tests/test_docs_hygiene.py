@@ -24,3 +24,15 @@ def test_relative_markdown_links_resolve():
             if not (path.parent / relative).exists():
                 broken.append(f"{path.relative_to(ROOT)} -> {target}")
     assert not broken, "Broken relative links:\n" + "\n".join(broken)
+
+
+def test_documented_screenshots_exist():
+    # Also catch HTML images, reference definitions and paths shown in prose.
+    screenshot = re.compile(r"""docs/screenshots/[^"'<>\s)]+?\.png\b""")
+    missing: list[str] = []
+    for path in [ROOT / "README.md", *sorted((ROOT / "docs").glob("*.md"))]:
+        text = path.read_text(encoding="utf-8")
+        for target in sorted(set(screenshot.findall(text))):
+            if not (ROOT / target).is_file():
+                missing.append(f"{path.relative_to(ROOT)} -> {target}")
+    assert not missing, "Missing screenshots:\n" + "\n".join(missing)
