@@ -11,8 +11,18 @@ deployment recipe; it does not add a new retention policy.
 
 ## Safety checklist before scheduling
 
-1. **Back up first if the data matters.** Copy the stopped database file (or use
-   `sqlite3 <db> ".backup <dest>"`). A prune does not touch earlier backups.
+1. **Back up first if the data matters.** Use `tracecarbon backup` to take a consistent
+   snapshot while the server is running:
+
+   ```bash
+   tracecarbon backup backups/tracecarbon-2027-01-02.db --db data/tracecarbon.db
+   ```
+
+   You can also use `sqlite3 <db> ".backup <dest>"`. To copy the database file directly,
+   shut down the server and any other writers cleanly first. Follow the same
+   [retention policy for backups](SECURITY.md#data-retention-and-deletion).
+   `tracecarbon prune` does not touch earlier backups. See
+   [Backup and restore](DEVELOPMENT.md#backup-and-restore) for restore steps.
 2. **Run the exact dry-run first.** It uses the same predicates as the real run and deletes
    nothing:
 

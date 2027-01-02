@@ -254,7 +254,16 @@ tracecarbon prune --db data/tracecarbon.db --older-than 12h --now 2026-12-30T00:
    (current allocations, archived `allocation_history` shares, unattributed slices, runs,
    reports) you no longer want alongside the source rows unless you accept previously
    computed snapshots remaining.
-3. **Back up** by copying the stopped database file (or use `sqlite3 ... ".backup"`).
+3. **Back up** with `tracecarbon backup` to take a consistent SQLite snapshot while the
+   server is running:
+
+   ```bash
+   tracecarbon backup backups/tracecarbon-2027-01-02.db --db data/tracecarbon.db
+   ```
+
+   You can also use `sqlite3 <db> ".backup <dest>"`. To copy the database file directly,
+   shut down the server and any other writers cleanly first. See
+   [Backup and restore](DEVELOPMENT.md#backup-and-restore) for backup and restore steps.
 
 Notes:
 

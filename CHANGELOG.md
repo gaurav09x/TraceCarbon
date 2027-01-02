@@ -29,6 +29,11 @@ All notable changes to TraceCarbon are documented here. The format follows
   run-level and per-observation conservation, determinism, provenance and invalid policy
   names (#80).
 
+### Changed
+
+* Recommend `tracecarbon backup` for online SQLite snapshots in the retention and security
+  guides (#85).
+
 ## [0.3.0] - 2027-01-02
 
 ### Added

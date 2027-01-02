@@ -56,3 +56,11 @@ def test_released_version_matches_readme_and_changelog():
     assert re.search(rf"^## \[{re.escape(version)}\] - \d{{4}}-\d{{2}}-\d{{2}}$", changelog, re.M), (
         f"CHANGELOG.md has no dated [{version}] section"
     )
+
+
+def test_operator_guides_show_the_online_backup_command():
+    for filename in ("SECURITY.md", "RETENTION.md"):
+        text = (ROOT / "docs" / filename).read_text(encoding="utf-8")
+        assert re.search(r"^\s*tracecarbon backup \S+ --db \S+\s*$", text, re.M), (
+            f"{filename} is missing a tracecarbon backup example with an explicit database path"
+        )
