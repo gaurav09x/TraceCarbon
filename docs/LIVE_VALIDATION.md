@@ -193,6 +193,18 @@ synthetic fixture as live output.
 
 ## Record template (comment on issue #16)
 
+To gather host facts and versions first, run:
+
+```bash
+bash scripts/collect-live-validation-bundle.sh captures/validation-bundle [data/live-validation.db]
+```
+
+It writes `environment.txt`, `host-check.txt`, `tool-versions.txt`, an optional
+`tracecarbon-status.txt`, a checklist and this record template into the output directory.
+It does **not** run exporters, read energy counters or sanitize snapshots; review every file
+and sanitize snapshots separately before attaching anything (the status file includes the
+database path). Note that `tool-versions.txt` only records binaries found on `PATH`.
+
 ```markdown
 ### Live validation record
 

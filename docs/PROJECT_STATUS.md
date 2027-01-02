@@ -1,13 +1,15 @@
 # Project Status
 
-Snapshot date: **2027-01-01**. Version: **0.2.0 (alpha)**. The repository is published at
+Snapshot date: **2027-01-02**. Version: **0.2.1 (alpha)**. The repository is published at
 <https://github.com/gaurav09x/TraceCarbon> (branch `main`, public), with releases at
-<https://github.com/gaurav09x/TraceCarbon/releases> (latest `v0.2.0`; earlier `v0.1.0`).
-GitHub Actions CI is green on `main` and on pull requests; the `v0.2.0` release workflow
-built and published the Python distributions, web UI bundle, GitHub release and GHCR
-container image, and `tracecarbon-otel` 0.2.0 is published on PyPI through trusted
-publishing (see section 10). The packaged distribution is `tracecarbon-otel` (import package
+<https://github.com/gaurav09x/TraceCarbon/releases> (latest `v0.2.1`; earlier `v0.2.0`,
+`v0.1.0`). GitHub Actions CI is green on `main` and on pull requests; the `v0.2.1` release
+workflow built and published the Python distributions, web UI bundle, GitHub release and
+GHCR container image, and `tracecarbon-otel` 0.2.1 is published on PyPI through trusted
+publishing (see section 11). The packaged distribution is `tracecarbon-otel` (import package
 and CLI remain `tracecarbon`). The landing page is <https://gaurav09x.github.io/TraceCarbon/>.
+Merged work after `v0.2.1` is listed in the `[Unreleased]` CHANGELOG section and recorded in
+section 13.
 
 This document records what was **actually executed** in the build environment, what was
 only written or statically reviewed, and what remains open. Counts and command outputs
@@ -1263,3 +1265,75 @@ Merge verification for `408830e`:
 Open items: issue #16 live Kepler/Scaphandre validation remains open and blocked on
 Linux hardware exposing RAPL/powercap and BTF. The local browser check did not run the
 full `npm run test:e2e` suite.
+
+## 13. Post-v0.2.1 merged work, docs refresh and feedback inventory (2027-01-02)
+
+The repository was fast-forwarded from `512ebb7` to `origin/main` `66f63e6` (27 commits)
+on 2027-01-02. Merged changes since section 12, all present in `CHANGELOG.md`
+`[Unreleased]`:
+
+* Web UI: archived-runs panel empty-share distinction (PR #21); Measurements service
+  filter (PR #64); oldest-first trace sorting (PR #72); observation detail closes on
+  Escape and returns focus (PR #59); mobile navigation returns focus to the menu button
+  (PR #61).
+* Import/export/CLI/API: Green Metrics Tool v5.0 runtime-energy adapter with separate
+  measured machine and estimated container series (PR #74); `tracecarbon sci export`
+  (PR #63); `tracecarbon allocate --dry-run` (PR #60); `order=asc` on
+  `GET /api/v1/traces` (PR #57); `allocation_runs` count in `tracecarbon status` and
+  `/api/v1/health` (PR #58); observation CSV `host` / `container_id` filters (PR #65).
+* Documentation and validation aids: FAQ (PR #31); glossary (PR #35); troubleshooting in
+  `docs/DEVELOPMENT.md` (PR #32); sample Prometheus scrape config under
+  `deploy/validation/` (PR #34); Linux host-check script
+  `scripts/check-live-validation-host.sh` (PR #38); Docker Compose-to-SCI tutorial
+  (PR #62); trace-order and export-filter docs (PRs #73, #75); `[Unreleased]` CHANGELOG
+  entries for recent merges (PR #76).
+* Tests: web tests for token storage, API error messages, request changes and background
+  polling, hash routes/query strings and format helpers (PRs #36, #37, #52, #54, #55,
+  #56).
+
+Observed GitHub state on 2027-01-02: `main` at `66f63e6`; CI run `#139` on `66f63e6`
+**Success** (latest runs #135, #137, #138 also success); Pages deployment on `66f63e6`
+**Success**. Open issues: #16 (live Kepler/Scaphandre validation, blocked on hardware) and
+#71 (Spanergy adapter, `help wanted`). No open `good first issue` remains.
+
+Feedback inventory (raw GitHub API values; full table in [OUTREACH.md](OUTREACH.md)):
+1 star, 12 forks, 14 contributors, 2 discussions with 0 comments, 172 views / 16 uniques
+and 1,145 clones / 227 uniques in the traffic window, release asset downloads 3 (v0.2.1) /
+2 (v0.2.0) / 3 (v0.1.0). These indicate contributor and automated activity, not external
+adoption; no live hardware validation or third-party trial report exists yet.
+
+This pass also corrected the stale snapshot header above (it previously still read
+0.2.0 / 2027-01-01) and added a documentation test that checks the README version,
+README install pins and CHANGELOG entry match `pyproject.toml`.
+
+Follow-up changes made in the same pass (2027-01-02, local checks on Windows with
+Node 26.13.0 before pushing):
+
+* Measurements page gained `host` and `container_id` filters wired to the existing
+  `GET /api/v1/measurements` query parameters, with Vitest coverage for query
+  forwarding and offset reset on apply.
+* `docs/TRIAL.md` and `.github/ISSUE_TEMPLATE/trial_report.yml` were added for external
+  trial reports, linked from README and `docs/OUTREACH.md`; the trial path requires only
+  the published synthetic demo and asks testers to sanitize real data.
+* `scripts/collect-live-validation-bundle.sh` writes host facts, tool versions, an
+  optional `tracecarbon status` snapshot, a review checklist and a record template for
+  issue #16. It does not run exporters, read energy counters or sanitize snapshots;
+  `bash -n` passed in a clean `python:3.12-slim` container.
+* CI coverage floor raised from 75 % to 90 % in `.github/workflows/ci.yml` and
+  `docs/DEVELOPMENT.md`.
+
+Local checks after these changes:
+
+| Command | Result |
+|---|---|
+| `pytest -q --cov=tracecarbon --cov-report=term --cov-precision=2` | **377 passed**; total coverage **96.05 %** |
+| `pytest -q tests/test_docs_hygiene.py tests/test_packaging.py` | **9 passed** |
+| `ruff check` / `ruff format --check` / `mypy packages/tracecarbon/src` | Clean / 51 files formatted / no issues in 27 source files |
+| `npm run lint` / `npm run typecheck` (`apps/web`) | Clean / clean |
+| `npm test -- --run` (`apps/web`) | **70 passed** (6 files) |
+| `npm run build` (`apps/web`) | Succeeded |
+| `npm run test:e2e` against a freshly seeded demo server (Chromium via Edge) | Passed: routes rendered, interactions worked, no console errors, no serious/critical axe violations; regenerated the Measurements screenshots |
+
+These checks are local Windows results only. The CI run for the follow-up commit is
+recorded in the merge/commit history once it completes; live hardware validation (#16)
+and external trial feedback remain open.

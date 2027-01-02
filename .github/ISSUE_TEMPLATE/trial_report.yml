@@ -1,0 +1,75 @@
+name: Trial report
+description: Report what happened when you tried TraceCarbon (synthetic demo or real data)
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for trying TraceCarbon. Please read
+        [docs/TRIAL.md](https://github.com/gaurav09x/TraceCarbon/blob/main/docs/TRIAL.md)
+        before submitting and **sanitize anything you attach**: replace hostnames, pod or
+        container names, cmdlines, tokens and other sensitive values. A failed install or
+        confusing screen is still a useful report. Do not include secrets or private data.
+  - type: input
+    id: version
+    attributes:
+      label: TraceCarbon version
+      description: Output of `tracecarbon --version`, or the GHCR image tag.
+      placeholder: e.g. 0.2.1
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: Install path
+      options:
+        - PyPI (tracecarbon-otel)
+        - Docker Compose (source checkout)
+        - Source checkout (editable install)
+        - GHCR container image
+        - Other (explain below)
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, shell, Python or Docker version, browser, and whether you used synthetic demo data or real data.
+      placeholder: |
+        OS / shell:
+        Python or Docker:
+        Browser:
+        Demo data or real data:
+    validations:
+      required: true
+  - type: textarea
+    id: commands
+    attributes:
+      label: Commands run
+      description: The exact commands (with any secrets removed) and where the output differed from the docs.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: worked
+    attributes:
+      label: What worked
+      description: Pages, imports, fetches, allocations or SCI calculations that behaved as documented.
+    validations:
+      required: false
+  - type: textarea
+    id: feedback
+    attributes:
+      label: What was confusing, broken or missing
+      description: Include error text and the exact screen or command. Mention the documentation page or sentence if it misled you.
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy check
+      options:
+        - label: I removed or replaced hostnames, container/pod names, cmdlines, tokens and other sensitive values from this report and any attachments.
+          required: true
+        - label: I confirm I am allowed to share any attached data.
+          required: true

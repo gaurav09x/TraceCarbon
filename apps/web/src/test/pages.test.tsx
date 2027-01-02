@@ -1308,6 +1308,41 @@ describe('Measurements page', () => {
     await screen.findByRole('heading', { name: 'Stored observations' });
     expect(urls().some((u) => u.includes('/api/v1/measurements?') && u.includes('service=payments') && u.includes('offset=0'))).toBe(true);
   });
+
+  it('sends host and container_id query parameters and resets offset when applied', async () => {
+    const user = userEvent.setup();
+    renderAt('#/measurements?host=host-a&container_id=ctr-a&offset=25');
+    const hostInput = await screen.findByLabelText('Host');
+    const containerInput = await screen.findByLabelText('Container ID');
+    expect(hostInput).toHaveValue('host-a');
+    expect(containerInput).toHaveValue('ctr-a');
+    const urls = () => vi.mocked(fetch).mock.calls.map(([u]) => String(u));
+    expect(
+      urls().some(
+        (u) =>
+          u.includes('/api/v1/measurements?') &&
+          u.includes('host=host-a') &&
+          u.includes('container_id=ctr-a') &&
+          u.includes('offset=25'),
+      ),
+    ).toBe(true);
+
+    await user.clear(hostInput);
+    await user.type(hostInput, 'host-b{Enter}');
+    expect(window.location.hash).toContain('host=host-b');
+    expect(window.location.hash).toContain('container_id=ctr-a');
+    expect(window.location.hash).not.toContain('offset=');
+    await screen.findByRole('heading', { name: 'Stored observations' });
+    expect(
+      urls().some(
+        (u) =>
+          u.includes('/api/v1/measurements?') &&
+          u.includes('host=host-b') &&
+          u.includes('container_id=ctr-a') &&
+          u.includes('offset=0'),
+      ),
+    ).toBe(true);
+  });
 });
 
 describe('SCI workspace', () => {

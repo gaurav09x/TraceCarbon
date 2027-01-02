@@ -150,7 +150,7 @@ screenshots/                            Working screenshots (docs/screenshots ho
 
 * **python** matrix (Ubuntu/Windows × Python 3.11/3.12): upgrade `pip` and `setuptools`
   (the runner image's bundled setuptools is audited too), install extras, `ruff check`,
-  `ruff format --check`, `mypy`, `pytest` with coverage threshold 75 %,
+  `ruff format --check`, `mypy`, `pytest` with coverage threshold 90 %,
   `pip-audit --skip-editable`.
 * **web**: `npm ci`, lint, Vitest, build, `npm audit --audit-level=high`, upload dist.
 * **docker**: `docker build -t tracecarbon:ci .`, a Trivy image scan failing on fixable

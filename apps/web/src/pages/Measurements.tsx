@@ -35,12 +35,16 @@ function buildPath(q: URLSearchParams): string {
   const params = new URLSearchParams();
   const source = q.get('source');
   const service = q.get('service');
+  const host = q.get('host');
+  const containerId = q.get('container_id');
   const evidence = q.get('evidence_class');
   const type = q.get('measurement_type');
   const limit = Number(q.get('limit') ?? '25');
   const offset = Number(q.get('offset') ?? '0');
   if (source) params.set('source', source);
   if (service) params.set('service', service);
+  if (host) params.set('host', host);
+  if (containerId) params.set('container_id', containerId);
   if (evidence) params.set('evidence_class', evidence);
   if (type) params.set('measurement_type', type);
   params.set('limit', String(PAGE_SIZES.includes(limit) ? limit : 25));
@@ -388,6 +392,8 @@ export function MeasurementsPage() {
   const q = location.query;
   const source = q.get('source') ?? '';
   const service = q.get('service') ?? '';
+  const host = q.get('host') ?? '';
+  const containerId = q.get('container_id') ?? '';
   const evidence = q.get('evidence_class') ?? '';
   const type = q.get('measurement_type') ?? '';
   const limit = Number(q.get('limit') ?? '25');
@@ -398,6 +404,13 @@ export function MeasurementsPage() {
   const sourceText = draft.base === source ? draft.text : source;
   const [serviceDraft, setServiceDraft] = useState<{ base: string; text: string }>({ base: service, text: service });
   const serviceText = serviceDraft.base === service ? serviceDraft.text : service;
+  const [hostDraft, setHostDraft] = useState<{ base: string; text: string }>({ base: host, text: host });
+  const hostText = hostDraft.base === host ? hostDraft.text : host;
+  const [containerDraft, setContainerDraft] = useState<{ base: string; text: string }>({
+    base: containerId,
+    text: containerId,
+  });
+  const containerText = containerDraft.base === containerId ? containerDraft.text : containerId;
   // Selection is tied to the query path it was made on, so changing filters or paging clears
   // the detail panel without an effect.
   const [selection, setSelection] = useState<{ path: string; id: string } | null>(null);
@@ -412,11 +425,21 @@ export function MeasurementsPage() {
 
   const data = list.data;
 
-  function apply(next: { source?: string; service?: string; evidence_class?: string; measurement_type?: string; limit?: number }) {
+  function apply(next: {
+    source?: string;
+    service?: string;
+    host?: string;
+    container_id?: string;
+    evidence_class?: string;
+    measurement_type?: string;
+    limit?: number;
+  }) {
     navigate(
       hrefFor('/measurements', {
         source: next.source ?? source,
         service: next.service ?? service,
+        host: next.host ?? host,
+        container_id: next.container_id ?? containerId,
         evidence_class: next.evidence_class ?? evidence,
         measurement_type: next.measurement_type ?? type,
         limit: next.limit ?? limit,
@@ -427,10 +450,15 @@ export function MeasurementsPage() {
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
-    apply({ source: sourceText.trim(), service: serviceText.trim() });
+    apply({
+      source: sourceText.trim(),
+      service: serviceText.trim(),
+      host: hostText.trim(),
+      container_id: containerText.trim(),
+    });
   }
 
-  const hasFilters = Boolean(source || service || evidence || type);
+  const hasFilters = Boolean(source || service || host || containerId || evidence || type);
 
   return (
     <>
@@ -478,6 +506,28 @@ export function MeasurementsPage() {
                 placeholder="Any service"
                 value={serviceText}
                 onChange={(event) => setServiceDraft({ base: service, text: event.target.value })}
+              />
+            </div>
+            <div className="field">
+              <label className="field-label" htmlFor="obs-host">Host</label>
+              <input
+                id="obs-host"
+                className="input"
+                type="search"
+                placeholder="Any host"
+                value={hostText}
+                onChange={(event) => setHostDraft({ base: host, text: event.target.value })}
+              />
+            </div>
+            <div className="field">
+              <label className="field-label" htmlFor="obs-container">Container ID</label>
+              <input
+                id="obs-container"
+                className="input"
+                type="search"
+                placeholder="Any container"
+                value={containerText}
+                onChange={(event) => setContainerDraft({ base: containerId, text: event.target.value })}
               />
             </div>
             <div className="field">
@@ -536,6 +586,9 @@ export function MeasurementsPage() {
                 className="btn is-ghost"
                 onClick={() => {
                   setDraft({ base: '', text: '' });
+                  setServiceDraft({ base: '', text: '' });
+                  setHostDraft({ base: '', text: '' });
+                  setContainerDraft({ base: '', text: '' });
                   navigate(hrefFor('/measurements'));
                 }}
               >
@@ -554,7 +607,7 @@ export function MeasurementsPage() {
           {data && data.measurements.length === 0 && (
             <EmptyState title={hasFilters ? 'No observations match these filters' : 'No observations stored yet'}>
               {hasFilters ? (
-                'Try a different source, evidence class or measurement type, or clear the filters.'
+                'Try a different source, service, host, container, evidence class or measurement type, or clear the filters.'
               ) : (
                 <>
                   Import a snapshot on the <a href={hrefFor('/integrations')}>Integrations</a> page or with{' '}

@@ -10,6 +10,15 @@ All notable changes to TraceCarbon are documented here. The format follows
 
 * Import Green Metrics Tool v5.0 runtime energy from saved JSON responses (#70). Machine
   readings and estimated container shares are separate observations.
+* Measurements page filters for `host` and `container_id`, matching the existing
+  `GET /api/v1/measurements` query parameters, with Vitest coverage.
+* `docs/TRIAL.md` and a **Trial report** issue template for external testers, with
+  sanitization rules and a fill-in report sheet.
+* `scripts/collect-live-validation-bundle.sh` gathers host facts, tool versions and an
+  optional status snapshot for issue #16; it does not sanitize snapshots and says so.
+* A docs-hygiene test now checks that the README status version, README install pins and
+  the dated CHANGELOG entry match `pyproject.toml`. The CI coverage floor was raised from
+  75 % to 90 % (current suite coverage is above 96 %).
 
 * Read-only archived allocation-run view on the Services page (issue #14): lists archived
   runs from `GET /api/v1/allocations/runs`, opens one run and its archived per-span shares

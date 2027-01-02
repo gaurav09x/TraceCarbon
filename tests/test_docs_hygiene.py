@@ -1,6 +1,7 @@
 """Catch broken relative documentation links before readers or contributors do."""
 
 import re
+import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,3 +37,22 @@ def test_documented_screenshots_exist():
             if not (ROOT / target).is_file():
                 missing.append(f"{path.relative_to(ROOT)} -> {target}")
     assert not missing, "Missing screenshots:\n" + "\n".join(missing)
+
+
+def test_released_version_matches_readme_and_changelog():
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    version = project["project"]["version"]
+
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    status = re.search(r"Status: v([0-9][^ *]*) alpha\.", readme)
+    assert status, "README is missing the 'Status: vX.Y.Z alpha.' line"
+    assert status.group(1) == version, (
+        f"README status version {status.group(1)} does not match pyproject.toml version {version}"
+    )
+    pins = set(re.findall(r"tracecarbon-otel\[[^\]]+\]==([0-9][^\"'\s`]*)", readme))
+    assert pins == {version}, f"README install pins {sorted(pins)} do not match version {version}"
+
+    changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    assert re.search(rf"^## \[{re.escape(version)}\] - \d{{4}}-\d{{2}}-\d{{2}}$", changelog, re.M), (
+        f"CHANGELOG.md has no dated [{version}] section"
+    )

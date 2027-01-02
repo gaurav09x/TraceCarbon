@@ -183,3 +183,26 @@ Watch progression, not applause: wheel downloads from GitHub releases and PyPI,
 container pulls, unique repository visitors, stars/forks, opened discussions and issues,
 and most importantly whether strangers complete a trial and report what broke. Update this
 page's placeholders only with real observations.
+
+## Feedback inventory (observed 2027-01-02)
+
+Read through the GitHub REST API for `gaurav09x/TraceCarbon` on 2027-01-02. These are
+raw observations, not an adoption claim.
+
+| Signal | Observed | Reading |
+|---|---|---|
+| GitHub stars | 1 | No organic star growth yet |
+| Forks | 12 | Almost all from contributor/fork-and-PR activity, not downstream use |
+| Contributors | 14 (maintainer 67 commits; 13 external accounts, mostly 1-12 commits) | The contributor funnel is working; external accounts are opening small scoped PRs |
+| Open issues | 2 (#16 live validation, #71 Spanergy adapter) | Starter queue is empty; needs replenishment |
+| Discussions | 2 (#18 welcome, #20 0.2.0 launch), **0 comments** | No external replies or trial reports yet |
+| Repository traffic (14-day window) | 172 views / 16 unique visitors; 1,145 clones / 227 unique cloners | Clones are dominated by CI/contributors, not users |
+| GitHub release asset downloads | v0.2.1: 3; v0.2.0: 2; v0.1.0: 3 | Tiny; do not present as adoption |
+| PyPI downloads | not measured (no PyPI download statistics source consulted) | Leave unclaimed |
+| External community posts (HN/Reddit/social) | none executed (no project accounts/permissions) | Drafts in this file remain unposted |
+
+**Triage:** every number above is consistent with contributor activity and automated
+traffic, not external usage. The most valuable next feedback is a real trial report or a
+sanitized live Kepler/Scaphandre capture on Linux hardware (issue #16). Until one exists,
+do not describe the project as adopted, validated on live hardware, or used in production.
+The trial capture sheet is in [TRIAL.md](TRIAL.md).

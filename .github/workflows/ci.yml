@@ -35,7 +35,7 @@ jobs:
       - name: Type check
         run: mypy packages/tracecarbon/src
       - name: Test
-        run: pytest -q --cov=tracecarbon --cov-report=term-missing --cov-fail-under=75
+        run: pytest -q --cov=tracecarbon --cov-report=term-missing --cov-fail-under=90
       - name: Audit Python dependencies
         run: pip-audit --skip-editable
 
