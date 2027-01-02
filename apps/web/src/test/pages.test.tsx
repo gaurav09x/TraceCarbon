@@ -820,7 +820,7 @@ function archivedRunDetail(url: URL, path: string): Response {
   });
 }
 
-function installFetch() {
+function installFetch(tracesTotal = TRACES.total) {
   reports = [];
   archivedMode = 'ok';
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -831,7 +831,14 @@ function installFetch() {
     if (path === '/api/v1/overview') return jsonResponse(OVERVIEW);
     if (path === '/api/v1/services') return jsonResponse(SERVICES);
     if (path === '/api/v1/correlation/summary') return jsonResponse(CORRELATION);
-    if (path === '/api/v1/traces') return jsonResponse(TRACES);
+    if (path === '/api/v1/traces') {
+      return jsonResponse({
+        ...TRACES,
+        total: tracesTotal,
+        limit: Number(url.searchParams.get('limit') ?? TRACES.limit),
+        offset: Number(url.searchParams.get('offset') ?? TRACES.offset),
+      });
+    }
     if (path === `/api/v1/traces/${'a'.repeat(32)}`) return jsonResponse(traceDetail());
     if (path === '/api/v1/measurements') return jsonResponse(MEASUREMENTS);
     if (path === '/api/v1/measurements/obs-1') return jsonResponse(OBSERVATION);
@@ -1081,6 +1088,100 @@ describe('Archived allocation runs (#14)', () => {
 });
 
 describe('Traces page', () => {
+  it('defaults to newest first without changing the unsorted request', async () => {
+    const fetchMock = installFetch();
+    renderAt('#/traces');
+    await screen.findByText(/matching · newest first/);
+    expect(screen.getByLabelText('Order')).toHaveValue('desc');
+    expect(fetchMock).toHaveBeenCalledWith('/api/v1/traces?limit=25&offset=0', expect.anything());
+  });
+
+  it('resets pagination when changing order and preserves sorting on subsequent navigation', async () => {
+    const user = userEvent.setup();
+    const fetchMock = installFetch(60);
+    renderAt('#/traces?service=storefront&status=ok&limit=25&offset=25');
+    await screen.findByText(/matching · newest first/);
+
+    await user.selectOptions(screen.getByLabelText('Order'), 'asc');
+    await screen.findByText(/matching · oldest first/);
+    const params = () => new URLSearchParams(window.location.hash.split('?')[1]);
+    expect(params().get('order')).toBe('asc');
+    expect(params().get('offset')).toBe('0');
+    expect(params().get('service')).toBe('storefront');
+    expect(params().get('status')).toBe('ok');
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/v1/traces?service=storefront&status=ok&limit=25&order=asc&offset=0',
+      expect.anything(),
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    await waitFor(() => expect(params().get('offset')).toBe('25'));
+    await screen.findByText(/matching · oldest first/);
+    expect(params().get('order')).toBe('asc');
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/v1/traces?service=storefront&status=ok&limit=25&order=asc&offset=25',
+      expect.anything(),
+    );
+
+    await user.selectOptions(screen.getByLabelText('Status'), 'error');
+    await waitFor(() => expect(params().get('status')).toBe('error'));
+    await screen.findByText(/matching · oldest first/);
+    expect(params().get('order')).toBe('asc');
+    expect(params().get('offset')).toBe('0');
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/v1/traces?service=storefront&status=error&limit=25&order=asc&offset=0',
+      expect.anything(),
+    );
+
+    await user.selectOptions(screen.getByLabelText('Order'), 'desc');
+    await screen.findByText(/matching · newest first/);
+    expect(params().has('order')).toBe(false);
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/v1/traces?service=storefront&status=error&limit=25&offset=0',
+      expect.anything(),
+    );
+  });
+
+  it('restores sort on Back and Forward and clears it with the filters', async () => {
+    const user = userEvent.setup();
+    const fetchMock = installFetch(60);
+    renderAt('#/traces?service=storefront');
+    await screen.findByText(/matching · newest first/);
+
+    await user.selectOptions(screen.getByLabelText('Order'), 'asc');
+    await screen.findByText(/matching · oldest first/);
+    const sortedHash = window.location.hash;
+    expect(sortedHash).toContain('order=asc');
+
+    window.history.back();
+    await screen.findByText(/matching · newest first/);
+    expect(screen.getByLabelText('Order')).toHaveValue('desc');
+    expect(window.location.hash).toBe('#/traces?service=storefront');
+
+    window.history.forward();
+    await screen.findByText(/matching · oldest first/);
+    expect(screen.getByLabelText('Order')).toHaveValue('asc');
+    expect(window.location.hash).toBe(sortedHash);
+
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }));
+    await screen.findByText(/matching · newest first/);
+    expect(window.location.hash).toBe('#/traces');
+    expect(screen.getByLabelText('Order')).toHaveValue('desc');
+    expect(fetchMock).toHaveBeenCalledWith('/api/v1/traces?limit=25&offset=0', expect.anything());
+  });
+
+  it.each(['asc', 'desc', 'invalid'])('normalizes order from a shared URL: %s', async (order) => {
+    const fetchMock = installFetch();
+    renderAt(`#/traces?order=${order}`);
+    const ascending = order === 'asc';
+    await screen.findByText(ascending ? /matching · oldest first/ : /matching · newest first/);
+    expect(screen.getByLabelText('Order')).toHaveValue(ascending ? 'asc' : 'desc');
+    expect(fetchMock).toHaveBeenCalledWith(
+      ascending ? '/api/v1/traces?limit=25&order=asc&offset=0' : '/api/v1/traces?limit=25&offset=0',
+      expect.anything(),
+    );
+  });
+
   it('lists traces and opens the detail view on click', async () => {
     const user = userEvent.setup();
     renderAt('#/traces');
