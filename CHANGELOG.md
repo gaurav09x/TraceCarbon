@@ -22,6 +22,15 @@ All notable changes to TraceCarbon are documented here. The format follows
 * `docs/LIVE_VALIDATION.md`: runbook and evidence checklist for the open live
   Kepler/Scaphandre validation (issue #16), with host prerequisites, exact fetch commands,
   sanitization rules and a fill-in record template; no live validation is claimed yet.
+* `GET /api/v1/traces` can return oldest-first results with `order=asc`. The default remains
+  newest first (PR #57).
+* `tracecarbon status` and `GET /api/v1/health` report the number of stored allocation runs (PR #58).
+* `tracecarbon allocate --dry-run` previews allocation results and the number of planned records
+  without storing the run or its allocation rows (PR #60).
+* A [Docker Compose tutorial](docs/TUTORIAL.md) walks through the synthetic demo from setup to an
+  SCI report (PR #62).
+* `tracecarbon sci export` exports a saved SCI report as Markdown or JSON (PR #63).
+* Observation CSV exports can filter by host name or ID and by container ID in the CLI and API (PR #65).
 
 ### Changed
 
@@ -38,8 +47,16 @@ All notable changes to TraceCarbon are documented here. The format follows
 * The #14 panel quality column now shows only the quality grade and a warning count
   (for example `3 warnings`), not the full warning paragraphs for every share row.
 
+### Fixed
+
+* Pressing Escape closes the Measurements detail panel and returns focus to the observation row's
+  button (PR #59).
+* Dismissing the mobile navigation returns keyboard focus to the menu button (PR #61).
+
 ### Verified
 
+* Added regression checks for missing screenshots in Markdown and for web token storage, API error
+  messages, request updates and background polling (PRs #52, #54, #55 and #56).
 * Archived allocation-run UI pass, 2027-01-01: web `npm run lint`, `npm run typecheck`,
   `npm test -- --run` (**32 passed**, 2 files) and `npm run build` clean. A Chromium
   Playwright check against a freshly seeded demo database (desktop 1440×900 and mobile
