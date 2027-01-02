@@ -14,7 +14,7 @@ from typing import Any
 
 from . import __version__
 from .adapters import AdapterError, ImportOptions, adapter_info
-from .allocation import DEFAULT_POLICY_ID, AllocationPolicyError, allocation_policies
+from .allocation import DEFAULT_POLICY_ID, AllocationPolicyError, allocate, allocation_policies
 from .fetch import (
     DEFAULT_KEPLER_METRIC,
     DEFAULT_KEPLER_ZONE,
@@ -311,20 +311,36 @@ def cmd_correlate(args: argparse.Namespace) -> int:
 
 
 def cmd_allocate(args: argparse.Namespace) -> int:
+    window_start = _dt(args.window_start, "--window-start")
+    window_end = _dt(args.window_end, "--window-end")
     db = _open_db(args.db)
     try:
-        run, records = run_allocation(
-            db,
-            window_start=_dt(args.window_start, "--window-start"),
-            window_end=_dt(args.window_end, "--window-end"),
-            policy=args.policy,
-        )
+        if args.dry_run:
+            observations = db.all_observations(start=window_start, end=window_end)
+            spans = db.all_spans(start=window_start, end=window_end)
+            records, run = allocate(
+                observations,
+                spans,
+                policy=args.policy,
+                window_start=window_start,
+                window_end=window_end,
+            )
+        else:
+            run, records = run_allocation(
+                db,
+                window_start=window_start,
+                window_end=window_end,
+                policy=args.policy,
+            )
     except AllocationPolicyError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     finally:
         db.close()
-    print(_json({"run": run.model_dump(mode="json"), "records_stored": len(records)}))
+    if args.dry_run:
+        print(_json({"dry_run": True, "run": run.model_dump(mode="json"), "records_planned": len(records)}))
+    else:
+        print(_json({"run": run.model_dump(mode="json"), "records_stored": len(records)}))
     return 0
 
 
@@ -716,6 +732,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--policy",
         default=DEFAULT_POLICY_ID,
         help=f"allocation policy id (default: {DEFAULT_POLICY_ID}; supported: {policy_ids})",
+    )
+    p_alloc.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="compute the run summary and planned record count without changing the database",
     )
     p_alloc.set_defaults(func=cmd_allocate)
 

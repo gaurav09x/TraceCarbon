@@ -132,6 +132,68 @@ def test_allocate_policy_selection_and_unknown_policy(tmp_path, capsys):
     assert "concurrent-equal-share/v1" in help_text
 
 
+def test_allocate_dry_run_leaves_status_and_allocations_unchanged(tmp_path, capsys):
+    db = str(tmp_path / "dry-run.db")
+    code, _, _ = run_cli(
+        capsys,
+        "demo",
+        "seed",
+        "--db",
+        db,
+        "--windows",
+        "2",
+        "--window-minutes",
+        "2",
+        "--now",
+        "2026-03-01T12:00:00Z",
+        "--seed",
+        "7",
+    )
+    assert code == 0
+
+    code, out, _ = run_cli(capsys, "allocate", "--db", db)
+    assert code == 0
+    initial = json.loads(out)
+    assert initial["records_stored"] > 0
+
+    code, status_before_out, _ = run_cli(capsys, "status", "--db", db)
+    assert code == 0
+    status_before = json.loads(status_before_out)
+
+    code, allocs_before_out, _ = run_cli(capsys, "allocations", "--db", db)
+    assert code == 0
+    allocs_before = json.loads(allocs_before_out)
+
+    code, dry_out, dry_err = run_cli(
+        capsys,
+        "allocate",
+        "--db",
+        db,
+        "--policy",
+        "cpu-time-weighted/v1",
+        "--dry-run",
+    )
+    assert code == 0 and dry_err == ""
+    dry = json.loads(dry_out)
+    assert dry["dry_run"] is True
+    assert dry["records_planned"] == initial["records_stored"]
+    assert dry["run"]["policy"] == "cpu-time-weighted/v1"
+    assert dry["run"]["allocated_joules_total"] == pytest.approx(initial["run"]["allocated_joules_total"])
+
+    code, status_after_out, _ = run_cli(capsys, "status", "--db", db)
+    assert code == 0
+    assert json.loads(status_after_out) == status_before
+
+    code, allocs_after_out, _ = run_cli(capsys, "allocations", "--db", db)
+    assert code == 0
+    assert json.loads(allocs_after_out) == allocs_before
+
+    code, err_out, err = run_cli(capsys, "allocate", "--db", db, "--policy", "magic-ai-v2", "--dry-run")
+    assert code == 2
+    assert err_out == ""
+    assert "unknown allocation policy" in err
+
+
 def test_allocations_command_breakdown_and_filters(tmp_path, capsys):
     db = str(tmp_path / "breakdown.db")
     code, _, _ = run_cli(
