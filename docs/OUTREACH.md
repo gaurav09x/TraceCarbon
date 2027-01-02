@@ -195,13 +195,13 @@ raw observations, not an adoption claim.
 | GitHub stars | 1 | No organic star growth yet |
 | Forks | 12 | Almost all from contributor/fork-and-PR activity, not downstream use |
 | Contributors | 14 (maintainer 67 commits; 13 external accounts, mostly 1-12 commits) | The contributor funnel is working; external accounts are opening small scoped PRs |
-| Open issues | 2 (#16 live validation, #71 Spanergy adapter) | Starter queue is empty; needs replenishment |
+| Open issues | 3 (#16 live validation, #71 Spanergy adapter, #77 Measurements CSV download) | Starter queue needs replenishment |
 | Discussions | 2 (#18 welcome, #20 0.2.0 launch), **0 comments** | No external replies or trial reports yet |
 | Repository traffic (14-day window) | 172 views / 16 unique visitors; 1,145 clones / 227 unique cloners | Clones are dominated by CI/contributors, not users |
 | GitHub release asset downloads | v0.3.0: 0 (wheel, sdist, web bundle) at observation; v0.2.1: 3; v0.2.0: 2; v0.1.0: 3 | Tiny; do not present as adoption |
 | PyPI downloads | not measured (no PyPI download statistics source consulted) | Leave unclaimed |
 | External trial reports | none received | The feedback gap is still open |
-| Open pull requests | #81–#84 (allocation conservation tests ×2, CLI backup, reverse-proxy/TLS guide), all open and green | Contributor interest exists, but merged code is not adoption |
+| Pull requests | #81–#84 closed on 2027-01-02; #82 (backup CLI), #83 (allocation-conservation tests) and #84 (deployment guide) merged, #81 closed as a duplicate | Contributor interest exists, but merged code is not adoption |
 | External community posts (HN/Reddit/social) | none executed (no project accounts/permissions) | Drafts in this file remain unposted |
 
 **Triage:** every number above is consistent with contributor activity and automated

@@ -1463,3 +1463,26 @@ community permissions.
   `_PinnedHTTPSHandler` explicit `None` defaults for `_context` and `_check_hostname`.
   CI run `#152` on `3242a4b` succeeded (all seven jobs) and Pages run `#53` succeeded.
   The earlier Pages run `#52` on `51d0a73` also succeeded.
+
+## 16. Open PR triage and merges (2027-01-02)
+
+Open contributor PRs #81-#84 were checked against `main` at `4f468d4`; their pending
+first-time-contributor CI runs were approved.
+
+* **#82** (`tracecarbon backup`, author PolishLithuanianCommonwealth) - merged as
+  `9181542` after resolving a `CHANGELOG.md` conflict locally. Local `pytest` after
+  merge: **464 passed**, coverage **95.98 %**; ruff check/format clean; mypy clean.
+  Backup tests: 5 passed.
+* **#83** (seeded allocation-conservation tests, author PolishLithuanianCommonwealth) -
+  merged as `921b096`; CI run `#146` success. Closes #80.
+* **#84** (`docs/DEPLOYMENT.md`, author PolishLithuanianCommonwealth) - merged as
+  `20786ec`; CI run `#147` success. Closes #79. Follow-up docs commit adds the new
+  fetch target policy/access-log settings and moves its CHANGELOG entry to
+  `[Unreleased]`.
+* **#81** (duplicate allocation-conservation tests, author gaurikadalge) - CI run `#143`
+  failed ruff format; superseded by #83 and closed with an explanatory comment.
+* Post-merge thank-you comments posted per `pr-merge-thank-you`: #84 (the author's first
+  merged PR in this repo, with star request), #83 and #82 (plain thank-you).
+* CI on merged `main`: run `#155` on `20786ec` success; run `#156` on `921b096` success;
+  run `#157` on `9181542` success. Issues #78, #79 and #80 are closed; #77, #71 and #16
+  remain open; no open pull requests remain.

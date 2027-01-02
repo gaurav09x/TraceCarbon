@@ -14,7 +14,7 @@ Never bind `tracecarbon serve --host 0.0.0.0` directly to an untrusted network:
 
 - TraceCarbon does not terminate TLS; bearer tokens and telemetry over plain HTTP are exposed in transit.
 - There is no built-in rate limiting or connection throttling.
-- Outbound Prometheus fetch routes (`POST /api/v1/fetch/kepler` and `POST /api/v1/fetch/scaphandre`) intentionally permit loopback and private-network targets so an operator can query a local Prometheus instance. Exposing them directly creates an SSRF primitive.
+- Outbound Prometheus fetch routes (`POST /api/v1/fetch/kepler` and `POST /api/v1/fetch/scaphandre`) permit loopback and private-network targets by default so an operator can query a local Prometheus instance. Exposing them directly creates an SSRF primitive unless `TRACECARBON_FETCH_ALLOWED_HOSTS` or `TRACECARBON_FETCH_BLOCK_PRIVATE=true` is set and the routes are restricted.
 
 Run TraceCarbon on loopback only:
 
@@ -35,7 +35,17 @@ Set `TRACECARBON_API_TOKEN` in the server's environment before starting `traceca
   python3 -c "import secrets; print(secrets.token_urlsafe(32))"
   ```
 - **Scope:** when set, every request to `/api`, `/api/*`, `/v1`, and `/v1/*` requires `Authorization: Bearer <token>` (checked with `hmac.compare_digest` in the outermost HTTP middleware before body reads).
-- **Single-secret limitation:** `TRACECARBON_API_TOKEN` is one shared secret with full read and write authority across the ledger. Anyone holding it can read traces/measurements, post OTLP spans, import files, trigger allocations, and call fetch endpoints (unless blocked by your proxy). Keep it out of git, URLs, shell history, and span attributes.
+- **Single-secret limitation:** `TRACECARBON_API_TOKEN` is one shared secret with full read and write authority across the ledger. Anyone holding it can read traces/measurements, post OTLP spans, import files, trigger allocations, and call fetch endpoints (unless blocked by your proxy or fetch target policy). Keep it out of git, URLs, shell history, and span attributes.
+
+### Optional fetch target policy and access logs
+
+For deployments where the token is shared or the API is reachable beyond the host, also set:
+
+- `TRACECARBON_FETCH_ALLOWED_HOSTS=prometheus.internal,127.0.0.1` — exact comma-separated hostnames (no wildcards, CIDR or port syntax).
+- `TRACECARBON_FETCH_BLOCK_PRIVATE=true` — refuses fetch targets resolving to loopback, private, link-local, multicast, reserved or unspecified addresses (including IPv4-mapped/6to4/Teredo forms) and pins the validated IP for the request, ignoring proxy environment variables. Off by default so a local Prometheus keeps working.
+- `TRACECARBON_ACCESS_LOG=text` or `json` — opt-in one-line-per-request log to stderr under `tracecarbon serve` with method, path (without query string), status, duration, client host and `X-Request-ID`; no headers, bodies or tokens. Every response carries `X-Request-ID`.
+
+See [SECURITY.md](SECURITY.md) and ADR-023 in [TECHNICAL_DECISIONS.md](TECHNICAL_DECISIONS.md).
 
 ---
 
@@ -45,7 +55,7 @@ Even when `TRACECARBON_API_TOKEN` is enabled, restrict routes that remote reader
 
 | Route pattern | Risk if exposed | Recommended proxy policy |
 |---|---|---|
-| `/api/v1/fetch*` (`POST /api/v1/fetch/kepler`, `POST /api/v1/fetch/scaphandre`) | Accepts an operator-supplied Prometheus URL and permits private/loopback targets (SSRF risk) | **Block (`403`)** on external listeners; run `tracecarbon fetch` from the host CLI or internal cron instead |
+| `/api/v1/fetch*` (`POST /api/v1/fetch/kepler`, `POST /api/v1/fetch/scaphandre`) | Accepts an operator-supplied Prometheus URL; private/loopback targets are permitted unless the opt-in fetch target policy blocks them (SSRF risk) | **Block (`403`)** on external listeners; run `tracecarbon fetch` from the host CLI or internal cron instead, and set `TRACECARBON_FETCH_BLOCK_PRIVATE=true` / `TRACECARBON_FETCH_ALLOWED_HOSTS` where the routes stay enabled |
 | `/api/v1/import*` (`POST /api/v1/import`) | Uploads up to `TRACECARBON_MAX_IMPORT_BYTES` (default 25 MiB) into the SQLite ledger | Restrict to trusted ingestion hosts or block externally and use `tracecarbon import` locally |
 | `/v1/traces` (`POST /v1/traces`) | OTLP trace ingestion up to `TRACECARBON_MAX_OTLP_BYTES` (default 25 MiB) | Keep internal between your local OpenTelemetry Collector and `127.0.0.1:8420`; block on public interfaces |
 | `/docs`, `/redoc`, `/openapi.json` | Public even when `TRACECARBON_API_TOKEN` is set, and exempt from the strict UI CSP because Swagger/ReDoc load CDN assets | Block (`403`) on shared/external listeners unless actively needed |
