@@ -19,6 +19,7 @@ function buildTracesPath(query: URLSearchParams): string {
   if (status === 'ok' || status === 'error') params.set('status', status);
   if (search) params.set('search', search);
   params.set('limit', String(PAGE_SIZES.includes(limit) ? limit : 25));
+  if (query.get('order') === 'asc') params.set('order', 'asc');
   params.set('offset', String(Number.isFinite(offset) && offset > 0 ? Math.floor(offset) : 0));
   return `/api/v1/traces?${params.toString()}`;
 }
@@ -28,6 +29,7 @@ export function TracesPage() {
   const q = location.query;
   const service = q.get('service') ?? '';
   const status = q.get('status') ?? '';
+  const order = q.get('order') === 'asc' ? 'asc' : 'desc';
   const search = q.get('search') ?? '';
   const limit = Number(q.get('limit') ?? '25');
   const offset = Number(q.get('offset') ?? '0');
@@ -41,13 +43,14 @@ export function TracesPage() {
   const [draft, setDraft] = useState<{ base: string; text: string }>({ base: search, text: search });
   const searchText = draft.base === search ? draft.text : search;
 
-  function apply(next: { service?: string; status?: string; search?: string; limit?: number }) {
+  function apply(next: { service?: string; status?: string; search?: string; limit?: number; order?: string }) {
     navigate(
       hrefFor('/traces', {
         service: next.service ?? service,
         status: next.status ?? status,
         search: next.search ?? search,
         limit: next.limit ?? limit,
+        order: (next.order ?? order) === 'asc' ? 'asc' : null,
         offset: 0,
       }),
     );
@@ -86,7 +89,7 @@ export function TracesPage() {
 
       <Panel
         title="Stored traces"
-        eyebrow={data ? `${fmtNumber(data.total)} matching · newest first` : 'Loading'}
+        eyebrow={data ? `${fmtNumber(data.total)} matching · ${order === 'asc' ? 'oldest' : 'newest'} first` : 'Loading'}
         flush
       >
         <form className="filter-bar" onSubmit={onSubmit} aria-label="Filter traces">
@@ -132,6 +135,18 @@ export function TracesPage() {
               <option value="">Any</option>
               <option value="ok">OK</option>
               <option value="error">Error</option>
+            </select>
+          </div>
+          <div className="field">
+            <label className="field-label" htmlFor="trace-order">Order</label>
+            <select
+              id="trace-order"
+              className="select"
+              value={order}
+              onChange={(event) => apply({ order: event.target.value })}
+            >
+              <option value="desc">Newest first</option>
+              <option value="asc">Oldest first</option>
             </select>
           </div>
           <div className="field is-narrow">
@@ -288,6 +303,7 @@ export function TracesPage() {
                     status,
                     search,
                     limit: data.limit,
+                    order: order === 'asc' ? 'asc' : null,
                     offset: nextOffset > 0 ? nextOffset : null,
                   }),
                 )
