@@ -2,13 +2,14 @@
 
 Snapshot date: **2027-01-02**. Version: **0.3.0 (alpha)**. The repository is published at
 <https://github.com/gaurav09x/TraceCarbon> (branch `main`, public), with releases at
-<https://github.com/gaurav09x/TraceCarbon/releases> (previous published release `v0.2.1`;
-earlier `v0.2.0`, `v0.1.0`). GitHub Actions CI is green on `main` and on pull requests.
-The packaged distribution is `tracecarbon-otel` (import package and CLI remain
-`tracecarbon`). The landing page is <https://gaurav09x.github.io/TraceCarbon/>.
-Release verification for `v0.3.0` (tag, release workflow, PyPI, GHCR, GitHub release and
-landing page) is recorded in section 14; work merged after `v0.2.1` is recorded in
-section 13.
+<https://github.com/gaurav09x/TraceCarbon/releases> (latest `v0.3.0`; earlier `v0.2.1`,
+`v0.2.0`, `v0.1.0`). GitHub Actions CI is green on `main` and on pull requests; the
+`v0.3.0` release workflow built and published the Python distributions, web UI bundle,
+GitHub release and GHCR container image, and `tracecarbon-otel` 0.3.0 is published on PyPI
+through trusted publishing (see section 14). The packaged distribution is
+`tracecarbon-otel` (import package and CLI remain `tracecarbon`). The landing page is
+<https://gaurav09x.github.io/TraceCarbon/>. Release verification for `v0.3.0` is recorded
+in section 14; work merged after `v0.2.1` is recorded in section 13.
 
 This document records what was **actually executed** in the build environment, what was
 only written or statically reviewed, and what remains open. Counts and command outputs
@@ -1375,7 +1376,40 @@ Local checks before tagging (Windows 11, Node 26.13.0):
 | `npm audit` (production and all dependencies) | 0 vulnerabilities |
 | `npm run test:e2e` against a freshly seeded demo server (API 0.3.0, Chromium via Edge) | Passed: routes rendered, interactions worked, no console errors, no serious/critical axe violations |
 
-Release publication verification (main commit, tag, Release workflow run, PyPI files and
-hashes, GHCR pull, GitHub release assets, landing page, clean-wheel install and clean
-container quick-start) is appended below once those steps complete. As of this preparation
-commit no `v0.3.0` tag or publication exists yet.
+Release publication verification for `v0.3.0` (tag at main commit `6e8fa5c`):
+
+* CI run `#144` on `6e8fa5c` (push to `main`): **Success**; Pages deployment run `#48` on
+  `6e8fa5c`: **Success**.
+* Release workflow run `#5` (`53303636854`) on tag `v0.3.0`: **Success** for all four jobs
+  (build Python distributions and web UI, publish container image to GHCR, publish GitHub
+  release, publish to PyPI through trusted publishing).
+* PyPI `https://pypi.org/pypi/tracecarbon-otel/0.3.0/json` reports `tracecarbon-otel`
+  0.3.0 with `tracecarbon_otel-0.3.0-py3-none-any.whl` (620,910 bytes, SHA-256
+  `3da29e83da051c1062c949dc3ba1a7c11d0df409633d3e209217c3db0950db57`) and
+  `tracecarbon_otel-0.3.0.tar.gz` (12,970,955 bytes, SHA-256
+  `3efffcc09e9ced548110ba18f00e2fcda4df2fdeb37d1d110572b87ef38ed3ce`). The sdist grew
+  because the bundled documentation screenshots total about 12.2 MB.
+* Clean Windows virtual environment install of `tracecarbon-otel[api,demo]==0.3.0` from
+  PyPI: install exit 0, `tracecarbon --version` printed `tracecarbon 0.3.0`, and
+  `demo seed --reset` exited 0 on a temporary synthetic database.
+* Clean `python:3.12-slim` container POSIX quick-start
+  (`scripts/validate-posix-quickstart.sh`, default version 0.3.0): install, seed, serve,
+  health (`ok` / `0.3.0`), UI root (200, title present), allocation-run list/detail and SCI
+  reports succeeded; finished with `POSIX_QUICKSTART_OK` and exit 0.
+* GHCR: anonymous `docker pull ghcr.io/gaurav09x/tracecarbon:0.3.0` succeeded; digest
+  `sha256:d266b319ad0e0cc11b6c48e8f5ac8960b1cb55c8a1a0adbe580c50439ae0f68c`. A container
+  from that image served `/api/v1/health` = `ok` / `0.3.0` and `/` = 200 containing
+  `TraceCarbon` on a freshly seeded volume.
+* GitHub release `v0.3.0` is published (not draft, not prerelease) with three assets:
+  `tracecarbon-web-v0.3.0.tar.gz` (485,681 bytes),
+  `tracecarbon_otel-0.3.0-py3-none-any.whl` (620,910 bytes) and
+  `tracecarbon_otel-0.3.0.tar.gz` (12,970,955 bytes). Download counts were 0 for all three
+  at the time of observation.
+* Landing page (Pages deployed from `6e8fa5c`) returned 200 and contains `v0.3.0`, the
+  `tracecarbon-otel[api,demo]==0.3.0` install command, the PyPI 0.3.0 link and the GHCR
+  0.3.0 tag.
+
+Still open after release: issue #16 live Kepler/Scaphandre validation remains blocked on
+Linux hardware with RAPL/powercap and BTF; issue #71 Spanergy adapter decision is pending;
+starter issues #77-#80 are open; no external trial report has been received; no external
+community post has been published (credentials/community rules still pending).
