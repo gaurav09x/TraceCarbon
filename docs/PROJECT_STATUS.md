@@ -1409,6 +1409,12 @@ Release publication verification for `v0.3.0` (tag at main commit `6e8fa5c`):
   `tracecarbon-otel[api,demo]==0.3.0` install command, the PyPI 0.3.0 link and the GHCR
   0.3.0 tag.
 
+Documentation follow-ups after the release: commit `71fe621` (release verification record)
+failed CI run `#148` because wrapping the README POSIX disclaimer split the phrase checked
+by `test_readme_quickstarts_cover_powershell_and_posix_shells`; the wording was fixed in
+`e681582`, whose CI run `#149` and Pages run `#50` both succeeded. The release tag stays
+on `6e8fa5c`, which passed CI `#144`.
+
 Still open after release: issue #16 live Kepler/Scaphandre validation remains blocked on
 Linux hardware with RAPL/powercap and BTF; issue #71 Spanergy adapter decision is pending;
 starter issues #77-#80 are open; no external trial report has been received; no external
