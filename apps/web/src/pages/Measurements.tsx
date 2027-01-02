@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { hrefFor, useHashLocation } from '../router';
 import type { MeasurementDetail, MeasurementsResponse } from '../types';
 import { PageHead } from '../components/PageHead';
@@ -49,6 +49,22 @@ function buildPath(q: URLSearchParams): string {
 function ObservationDetail({ id, onClose }: { id: string; onClose: () => void }) {
   const detail = useApi<MeasurementDetail>(`/api/v1/measurements/${encodeURIComponent(id)}`);
   const obs = detail.data;
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const hasFocusedRef = useRef(false);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  useEffect(() => {
+    if (!obs || hasFocusedRef.current) return;
+    hasFocusedRef.current = true;
+    closeButtonRef.current?.focus();
+  }, [obs]);
 
   if (detail.loading && !obs) {
     return (
@@ -89,7 +105,7 @@ function ObservationDetail({ id, onClose }: { id: string; onClose: () => void })
             <CopyButton value={obs.observation_id} label="Copy observation id" />
           </div>
         </div>
-        <button type="button" className="btn is-small is-ghost" onClick={onClose}>
+        <button ref={closeButtonRef} type="button" className="btn is-small is-ghost" onClick={onClose}>
           <Icon name="close" size={14} /> Close detail
         </button>
       </div>
@@ -381,7 +397,13 @@ export function MeasurementsPage() {
   // the detail panel without an effect.
   const [selection, setSelection] = useState<{ path: string; id: string } | null>(null);
   const selectedId = selection && selection.path === path ? selection.id : null;
+  const rowButtonRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
   const setSelectedId = (id: string | null) => setSelection(id === null ? null : { path, id });
+  const closeDetail = useCallback(() => {
+    const idToFocus = selectedId;
+    setSelection(null);
+    if (idToFocus) rowButtonRefs.current.get(idToFocus)?.focus();
+  }, [selectedId]);
 
   const data = list.data;
 
@@ -552,6 +574,10 @@ export function MeasurementsPage() {
                         >
                           <td>
                             <button
+                              ref={(el) => {
+                                if (el) rowButtonRefs.current.set(obs.observation_id, el);
+                                else rowButtonRefs.current.delete(obs.observation_id);
+                              }}
                               type="button"
                               className="cell-main"
                               onClick={(event) => {
@@ -621,7 +647,7 @@ export function MeasurementsPage() {
 
       {selectedId && (
         <div className="section-gap" id="observation-detail">
-          <ObservationDetail id={selectedId} onClose={() => setSelectedId(null)} />
+          <ObservationDetail key={selectedId} id={selectedId} onClose={closeDetail} />
         </div>
       )}
 
