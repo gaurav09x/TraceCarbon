@@ -20,15 +20,26 @@ branch, release v3.17.0 published 2026-12-11, checked 2026-12-29).
 
 from __future__ import annotations
 
+import ipaddress
 import json
 import math
+import os
 import re
+import socket
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from http.client import HTTPConnection, HTTPSConnection
 from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit, urlunsplit
-from urllib.request import HTTPRedirectHandler, Request, build_opener
+from urllib.request import (
+    HTTPHandler,
+    HTTPRedirectHandler,
+    HTTPSHandler,
+    ProxyHandler,
+    Request,
+    build_opener,
+)
 
 from .adapters.scaphandre import (
     METRIC_HOST_ENERGY,
@@ -47,6 +58,8 @@ SCAPHANDRE_METRIC_TYPES = {
 DEFAULT_TIMEOUT_SECONDS = 10.0
 MAX_TIMEOUT_SECONDS = 60.0
 DEFAULT_MAX_BYTES = 25 * 1024 * 1024
+FETCH_ALLOWED_HOSTS_ENV_VAR = "TRACECARBON_FETCH_ALLOWED_HOSTS"
+FETCH_BLOCK_PRIVATE_ENV_VAR = "TRACECARBON_FETCH_BLOCK_PRIVATE"
 
 _METRIC_RE = re.compile(r"^[a-zA-Z_:][a-zA-Z0-9_:]*$")
 _LABEL_RE = re.compile(r"^[a-zA-Z_][a-zA-Z0-9_]*$")
@@ -72,6 +85,107 @@ class FetchRequestError(FetchError):
 
 class FetchUpstreamError(FetchError):
     """The Prometheus-compatible endpoint could not be reached or answered badly."""
+
+
+def _normalise_hostname(hostname: str) -> str:
+    return hostname.strip().rstrip(".").lower()
+
+
+@dataclass(frozen=True)
+class FetchPolicy:
+    """Optional target restrictions for outbound Prometheus fetches.
+
+    Both settings are opt-in so the local-first default (fetching a Prometheus on
+    ``127.0.0.1``) keeps working. They are read from the environment when no explicit
+    policy is passed:
+
+    * ``TRACECARBON_FETCH_ALLOWED_HOSTS`` - comma-separated exact hostnames. When set,
+      only URLs whose host matches one of them are accepted. No wildcards or ports.
+    * ``TRACECARBON_FETCH_BLOCK_PRIVATE`` - truthy (``1``/``true``/``yes``) refuses URLs
+      whose host resolves to any non-global address (loopback, private, link-local,
+      multicast, reserved or unspecified). Because the check resolves the host once and
+      then pins the connection to the validated address, DNS rebinding between the check
+      and the request does not redirect the fetch.
+    """
+
+    allowed_hosts: tuple[str, ...] = ()
+    block_private: bool = False
+
+    @classmethod
+    def from_env(cls) -> FetchPolicy:
+        raw_hosts = os.environ.get(FETCH_ALLOWED_HOSTS_ENV_VAR, "")
+        hosts = sorted({_normalise_hostname(part) for part in raw_hosts.split(",") if part.strip()})
+        flag = os.environ.get(FETCH_BLOCK_PRIVATE_ENV_VAR, "").strip().lower()
+        return cls(allowed_hosts=tuple(hosts), block_private=flag in ("1", "true", "yes"))
+
+    def check_host(self, hostname: str) -> None:
+        if not self.allowed_hosts:
+            return
+        host = _normalise_hostname(hostname)
+        if host not in self.allowed_hosts:
+            allowed = ", ".join(self.allowed_hosts)
+            raise FetchRequestError(
+                f"url host {hostname!r} is not allowed by {FETCH_ALLOWED_HOSTS_ENV_VAR} "
+                f"(allowed hosts: {allowed})"
+            )
+
+
+def _is_public_address(address: str) -> bool:
+    """Return True only for globally routable unicast targets."""
+    try:
+        ip = ipaddress.ip_address(address)
+    except ValueError:
+        return False
+    if isinstance(ip, ipaddress.IPv6Address):
+        if ip.ipv4_mapped is not None:
+            ip = ip.ipv4_mapped
+        elif ip.sixtofour is not None:
+            ip = ip.sixtofour
+        elif ip.teredo is not None:
+            return False
+    return bool(ip.is_global and not ip.is_multicast)
+
+
+def _resolve_addresses(hostname: str, port: int) -> list[str]:
+    try:
+        literal = ipaddress.ip_address(hostname)
+    except ValueError:
+        literal = None
+    if literal is not None:
+        return [str(literal)]
+    try:
+        infos = socket.getaddrinfo(hostname, port, type=socket.SOCK_STREAM)
+    except OSError as exc:
+        raise FetchRequestError(f"could not resolve url host {hostname!r}: {exc}") from exc
+    addresses: list[str] = []
+    for info in infos:
+        address = str(info[4][0])
+        if address not in addresses:
+            addresses.append(address)
+    if not addresses:
+        raise FetchRequestError(f"url host {hostname!r} resolved to no addresses")
+    return addresses
+
+
+def _enforce_fetch_policy(endpoint: str, policy: FetchPolicy) -> str | None:
+    """Validate an already-normalised endpoint and return a pinned IP when needed."""
+    parts = urlsplit(endpoint)
+    hostname = parts.hostname
+    if not hostname:  # pragma: no cover - _validate_endpoint already requires a host
+        raise FetchRequestError("url must include a host")
+    policy.check_host(hostname)
+    if not policy.block_private:
+        return None
+    port = parts.port or (443 if parts.scheme == "https" else 80)
+    addresses = _resolve_addresses(hostname, port)
+    for address in addresses:
+        if not _is_public_address(address):
+            raise FetchRequestError(
+                f"url host {hostname!r} resolves to non-public address {address}; "
+                f"{FETCH_BLOCK_PRIVATE_ENV_VAR}=true refuses loopback, private, link-local, "
+                "multicast, reserved or unspecified targets"
+            )
+    return addresses[0]
 
 
 @dataclass(frozen=True)
@@ -254,7 +368,8 @@ def _validate_range_request(
     step: str,
     timeout_seconds: float,
     max_bytes: int,
-) -> tuple[str, datetime, datetime, str, float]:
+    policy: FetchPolicy,
+) -> tuple[str, datetime, datetime, str, float, str | None]:
     """Validate endpoint, time range, step, timeout and size cap before any network I/O."""
     endpoint = _validate_endpoint(url)
     start_utc = _as_utc(start)
@@ -271,7 +386,8 @@ def _validate_range_request(
     timeout = _validate_timeout(timeout_seconds)
     if isinstance(max_bytes, bool) or not isinstance(max_bytes, int) or max_bytes <= 0:
         raise FetchRequestError("max_bytes must be a positive integer")
-    return endpoint, start_utc, end_utc, step_text, timeout
+    pinned_ip = _enforce_fetch_policy(endpoint, policy)
+    return endpoint, start_utc, end_utc, step_text, timeout, pinned_ip
 
 
 class _NoRedirectHandler(HTTPRedirectHandler):
@@ -291,14 +407,70 @@ class _NoRedirectHandler(HTTPRedirectHandler):
         )
 
 
+def _pinned_connection_class(base: type[HTTPConnection], pinned_ip: str) -> type[HTTPConnection]:
+    class _PinnedConnection(base):  # type: ignore[valid-type, misc]
+        def __init__(self, host: str, *args: Any, **kwargs: Any) -> None:
+            super().__init__(host, *args, **kwargs)
+            port = self.port
+
+            def _create_connection(
+                address: tuple[str, int],
+                timeout: Any = None,
+                source_address: tuple[str, int] | None = None,
+            ) -> socket.socket:
+                del address
+                return socket.create_connection((pinned_ip, port), timeout, source_address)
+
+            self._create_connection = _create_connection
+
+    return _PinnedConnection
+
+
+class _PinnedHTTPHandler(HTTPHandler):
+    def __init__(self, pinned_ip: str) -> None:
+        super().__init__()
+        self._pinned_ip = pinned_ip
+
+    def http_open(self, req: Request) -> Any:
+        return self.do_open(_pinned_connection_class(HTTPConnection, self._pinned_ip), req)
+
+
+class _PinnedHTTPSHandler(HTTPSHandler):
+    _context: Any
+    _check_hostname: Any
+
+    def __init__(self, pinned_ip: str) -> None:
+        super().__init__()
+        self._pinned_ip = pinned_ip
+
+    def https_open(self, req: Request) -> Any:
+        return self.do_open(
+            _pinned_connection_class(HTTPSConnection, self._pinned_ip),
+            req,
+            context=self._context,
+            check_hostname=self._check_hostname,
+        )
+
+
 def _http_get_text(
     url: str,
     *,
     timeout_seconds: float,
     max_bytes: int,
     user_agent: str = "tracecarbon-kepler-fetch",
+    pinned_ip: str | None = None,
 ) -> str:
-    opener = build_opener(_NoRedirectHandler())
+    if pinned_ip is None:
+        opener = build_opener(_NoRedirectHandler())
+    else:
+        # Connect to the validated address instead of resolving the hostname again, and
+        # ignore proxy environment variables (a proxy would bypass the address check).
+        opener = build_opener(
+            ProxyHandler({}),
+            _NoRedirectHandler(),
+            _PinnedHTTPHandler(pinned_ip),
+            _PinnedHTTPSHandler(pinned_ip),
+        )
     request = Request(
         url,
         headers={
@@ -481,6 +653,7 @@ def _run_range_query(
     metric: str,
     metric_type: str,
     user_agent: str,
+    pinned_ip: str | None = None,
 ) -> tuple[str, RenderedSnapshot]:
     """Perform one bounded ``query_range`` request and render its snapshot."""
     start_text = _rfc3339(start_utc)
@@ -499,6 +672,7 @@ def _run_range_query(
         timeout_seconds=timeout,
         max_bytes=max_bytes,
         user_agent=user_agent,
+        pinned_ip=pinned_ip,
     )
     result = _parse_matrix_response(response_text)
     header = [
@@ -528,15 +702,18 @@ def fetch_kepler_snapshot(
     zone: str = DEFAULT_KEPLER_ZONE,
     timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS,
     max_bytes: int = DEFAULT_MAX_BYTES,
+    policy: FetchPolicy | None = None,
 ) -> KeplerFetchResult:
     """Query Prometheus for a Kepler counter and render a timestamped snapshot."""
-    endpoint, start_utc, end_utc, step_text, timeout = _validate_range_request(
+    resolved_policy = policy or FetchPolicy.from_env()
+    endpoint, start_utc, end_utc, step_text, timeout, pinned_ip = _validate_range_request(
         url=url,
         start=start,
         end=end,
         step=step,
         timeout_seconds=timeout_seconds,
         max_bytes=max_bytes,
+        policy=resolved_policy,
     )
     promql = build_query(metric, zone)
     query_url, rendered = _run_range_query(
@@ -550,6 +727,7 @@ def fetch_kepler_snapshot(
         metric=metric,
         metric_type="counter",
         user_agent="tracecarbon-kepler-fetch",
+        pinned_ip=pinned_ip,
     )
     return KeplerFetchResult(
         snapshot=rendered.text,
@@ -575,6 +753,7 @@ def fetch_scaphandre_snapshot(
     metric: str = DEFAULT_SCAPHANDRE_METRIC,
     timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS,
     max_bytes: int = DEFAULT_MAX_BYTES,
+    policy: FetchPolicy | None = None,
 ) -> ScaphandreFetchResult:
     """Query Prometheus for one supported Scaphandre metric and render a timestamped snapshot.
 
@@ -582,13 +761,15 @@ def fetch_scaphandre_snapshot(
     Scaphandre host energy is a counter; host and process power are gauges, so
     the rendered ``# TYPE`` line matches the metric.
     """
-    endpoint, start_utc, end_utc, step_text, timeout = _validate_range_request(
+    resolved_policy = policy or FetchPolicy.from_env()
+    endpoint, start_utc, end_utc, step_text, timeout, pinned_ip = _validate_range_request(
         url=url,
         start=start,
         end=end,
         step=step,
         timeout_seconds=timeout_seconds,
         max_bytes=max_bytes,
+        policy=resolved_policy,
     )
     promql = build_scaphandre_query(metric)
     metric_type = SCAPHANDRE_METRIC_TYPES[metric]
@@ -603,6 +784,7 @@ def fetch_scaphandre_snapshot(
         metric=metric,
         metric_type=metric_type,
         user_agent="tracecarbon-scaphandre-fetch",
+        pinned_ip=pinned_ip,
     )
     return ScaphandreFetchResult(
         snapshot=rendered.text,

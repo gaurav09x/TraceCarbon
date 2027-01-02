@@ -12,7 +12,7 @@ practitioners without overstating what it does.
   measurement provenance explicit, allocates by a named policy, and produces SCI drafts
   from inputs you can inspect.
 * It is local-first: SQLite, a Python package, a REST/OTLP API and a React UI.
-* Seven importer adapters are implemented: CodeCarbon, PowerJoular, Kepler Prometheus
+* Six importer adapters are implemented: CodeCarbon, PowerJoular, Kepler Prometheus
   snapshots (including a one-shot fetcher), Scaphandre Prometheus snapshots and JSON
   exports (including a one-shot fetcher), Green Metrics Tool v5.0 runtime energy exports,
   and a generic JSON shape. Spanergy is listed as planned, not implemented.
@@ -198,8 +198,10 @@ raw observations, not an adoption claim.
 | Open issues | 2 (#16 live validation, #71 Spanergy adapter) | Starter queue is empty; needs replenishment |
 | Discussions | 2 (#18 welcome, #20 0.2.0 launch), **0 comments** | No external replies or trial reports yet |
 | Repository traffic (14-day window) | 172 views / 16 unique visitors; 1,145 clones / 227 unique cloners | Clones are dominated by CI/contributors, not users |
-| GitHub release asset downloads | v0.2.1: 3; v0.2.0: 2; v0.1.0: 3 | Tiny; do not present as adoption |
+| GitHub release asset downloads | v0.3.0: 0 (wheel, sdist, web bundle) at observation; v0.2.1: 3; v0.2.0: 2; v0.1.0: 3 | Tiny; do not present as adoption |
 | PyPI downloads | not measured (no PyPI download statistics source consulted) | Leave unclaimed |
+| External trial reports | none received | The feedback gap is still open |
+| Open pull requests | #81–#84 (allocation conservation tests ×2, CLI backup, reverse-proxy/TLS guide), all open and green | Contributor interest exists, but merged code is not adoption |
 | External community posts (HN/Reddit/social) | none executed (no project accounts/permissions) | Drafts in this file remain unposted |
 
 **Triage:** every number above is consistent with contributor activity and automated
@@ -207,3 +209,23 @@ traffic, not external usage. The most valuable next feedback is a real trial rep
 sanitized live Kepler/Scaphandre capture on Linux hardware (issue #16). Until one exists,
 do not describe the project as adopted, validated on live hardware, or used in production.
 The trial capture sheet is in [TRIAL.md](TRIAL.md).
+
+## Why no external post has been made yet
+
+The remaining gap-2 work is not code: it needs a maintainer-controlled account in each
+community and a careful read of that community's self-promotion rules. The drafts above
+were written for that step and have not been submitted anywhere. When a post is made,
+record the URL, date, channel and the first substantive replies here before citing it.
+
+In-repo steps already done to lower the cost of a first trial:
+
+* a single 15-minute synthetic trial path in [TRIAL.md](TRIAL.md), with the published
+  `tracecarbon-otel[api,demo]==0.3.0` install;
+* a **Trial report** issue template and a report sheet;
+* a `Run a 15-minute trial` button on the landing page and README link;
+* a plain statement of what the project can and cannot claim in this file.
+
+To capture a trial report, point the tester at the issue template, ask for the exact
+version/install path/commands and the sanitized output, and record the report (including
+failures) in the feedback inventory above. Do not convert downloads, clones or CI runs
+into adoption numbers.

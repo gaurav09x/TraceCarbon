@@ -105,11 +105,23 @@ def cmd_serve(args: argparse.Namespace) -> int:
     print(f"TraceCarbon {__version__} -> http://{args.host}:{args.port}  (db: {args.db})")
     if app.state.api_token is not None:
         print("API bearer-token authentication is enabled (TRACECARBON_API_TOKEN is set).")
+    access_log_mode = app.state.access_log_mode
+    if access_log_mode != "off":
+        from .api.access_log import configure_access_logging
+
+        configure_access_logging()
+        print(f"Access logging enabled ({access_log_mode}); query strings are not logged.")
     if web_dir:
         print(f"UI served from {web_dir}")
     else:
         print("UI build not found (apps/web/dist or bundled webui); API and /docs only.")
-    uvicorn.run(app, host=args.host, port=args.port, log_level=args.log_level)
+    uvicorn.run(
+        app,
+        host=args.host,
+        port=args.port,
+        log_level=args.log_level,
+        access_log=access_log_mode == "off",
+    )
     return 0
 
 

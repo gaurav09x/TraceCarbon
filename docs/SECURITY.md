@@ -15,7 +15,7 @@ details behind those statements and the reasoning for the alpha threat model.
 | Cross-site scripting | Telemetry rendered in browser | React escapes text; no `dangerouslySetInnerHTML`; strict CSP on API and bundled-UI responses; `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` |
 | Supply chain | Vulnerable Python/npm packages | Pinned ranges, lockfile for web, `pip-audit` and `npm audit` in CI, Dependabot, dependency review action |
 | Data exfiltration | Tool phones home | The package's only outbound clients are the opt-in Kepler and Scaphandre fetchers (`fetch.py`; CLI `fetch kepler` / `fetch scaphandre`; `POST /api/v1/fetch/kepler` / `POST /api/v1/fetch/scaphandre`), each of which sends exactly one GET for one metric to the operator-supplied Prometheus URL when invoked. Nothing runs on a timer, on startup or during other routes. The UI loads no external fonts, scripts or analytics |
-| Server-side request forgery (SSRF) | Calling a fetch route with an attacker-chosen URL | Fetch is an explicit route, not triggered by imported data or by spans; enable `TRACECARBON_API_TOKEN` and/or restrict `POST /api/v1/fetch/kepler` and `POST /api/v1/fetch/scaphandre` at the proxy/network layer for shared deployments, and keep the default `127.0.0.1` bind. Only `http`/`https` URLs without credentials, query strings or fragments are accepted; redirects are refused; timeout (default 10 s, max 60 s) and response size (`TRACECARBON_MAX_IMPORT_BYTES`, default 25 MiB) are bounded. Private/loopback addresses are deliberately **not** blocked because a local Prometheus is the normal target; do not expose the fetch routes to untrusted callers |
+| Server-side request forgery (SSRF) | Calling a fetch route with an attacker-chosen URL | Fetch is an explicit route, not triggered by imported data or by spans; enable `TRACECARBON_API_TOKEN` and/or restrict `POST /api/v1/fetch/kepler` and `POST /api/v1/fetch/scaphandre` at the proxy/network layer for shared deployments, and keep the default `127.0.0.1` bind. Only `http`/`https` URLs without credentials, query strings or fragments are accepted; redirects are refused; timeout (default 10 s, max 60 s) and response size (`TRACECARBON_MAX_IMPORT_BYTES`, default 25 MiB) are bounded. Optional `TRACECARBON_FETCH_ALLOWED_HOSTS` and `TRACECARBON_FETCH_BLOCK_PRIVATE=true` restrict targets and pin the validated address. Private/loopback addresses are allowed by default because a local Prometheus is the normal target; set `TRACECARBON_FETCH_BLOCK_PRIVATE=true` when the fetch routes could be reached by untrusted callers |
 
 ## Optional API authentication
 
@@ -125,6 +125,14 @@ converts them to raw bytes before protobuf JSON parsing, so both encodings work.
 * Optional bearer-token authentication (`TRACECARBON_API_TOKEN`) guards `/api/*` and
   `/v1/*` before routing or body reads, returns `401` with constant-time comparison, and is
   described in "Optional API authentication" above.
+* Every response carries an `X-Request-ID` header. A caller-supplied id is reused only when
+  it matches `[A-Za-z0-9._-]{1,64}`; otherwise a random 32-hex id is generated. The id is
+  available to handlers as `request.state.request_id` and appears in access logs.
+  `TRACECARBON_ACCESS_LOG=text|json` (default `off`) logs one line per request to the
+  `tracecarbon.access` logger at INFO with method, path (never the query string), status,
+  duration in ms, client host and request id. Headers, bodies and tokens are never logged.
+  `tracecarbon serve` is the only path that auto-configures a stderr handler; embedders
+  configure logging themselves. Invalid values fail startup like a malformed token.
 * Import size cap: `TRACECARBON_MAX_IMPORT_BYTES` (default 25 MiB) enforced by the API
   multipart handler and by the CLI before reading a file.
 * OTLP body cap: `TRACECARBON_MAX_OTLP_BYTES` (default 25 MiB) bounds both the raw request
@@ -145,6 +153,21 @@ converts them to raw bytes before protobuf JSON parsing, so both encodings work.
   provenance on each imported observation (the URL is stored without credentials, which
   are refused). Unsupported Scaphandre metric names are rejected before any request is
   made.
+* Fetch target restrictions (opt-in, read at startup by the API and at call time by the
+  CLI/direct fetcher functions):
+  * `TRACECARBON_FETCH_ALLOWED_HOSTS=prometheus.internal,127.0.0.1` accepts only URLs whose
+    normalised hostname exactly equals one of the comma-separated entries (case and a
+    trailing dot are ignored; no wildcards, CIDR ranges or port syntax).
+  * `TRACECARBON_FETCH_BLOCK_PRIVATE=true` (also `1`/`yes`) resolves the hostname before
+    any request and refuses it if any returned address is non-global (loopback, RFC 1918
+    private, link-local, shared/CGNAT, multicast, reserved, unspecified, or IPv4-mapped /
+    6to4 / Teredo forms of these). When it passes, the connection is pinned to the
+    validated address and proxy environment variables are ignored, so a second DNS lookup
+    cannot redirect the request. A host with a mix of public and private answers is
+    rejected. Resolution failures are request errors (API `422`, CLI exit `2`).
+  * Both checks run only for the explicit fetch commands/routes; adapters still never touch
+    the network. The default remains permissive for local Prometheus use, so keep the
+    default `127.0.0.1` bind or configure one of these settings when exposing the API.
 
 ## Known gaps (deliberate for alpha)
 
@@ -158,8 +181,13 @@ converts them to raw bytes before protobuf JSON parsing, so both encodings work.
 * The OTLP receiver checks the shared bearer token when configured but does not verify
   which SDK or sender produced a span.
 * When the token is disabled (the default), the fetch route does not authenticate callers.
-  It never blocks private/loopback/link-local target addresses (SSRF boundary), so it is
-  intended for local/trusted-network use or for callers holding the token only.
+  Unless `TRACECARBON_FETCH_BLOCK_PRIVATE=true` or `TRACECARBON_FETCH_ALLOWED_HOSTS` is set,
+  it does not block private/loopback/link-local target addresses (SSRF boundary), so it is
+  intended for local/trusted-network use or for callers holding the token only. Proxy
+  environment variables are honoured in the default mode and ignored only when the private
+  block pins a validated address.
+* Access logging is off by default; when enabled the log records client host, path and
+  status but no query string, body or headers. There is no log rotation or retention.
 * Redaction is heuristic on key names; values inside allow-listed keys are not inspected.
 * CSP `style-src` allows `'unsafe-inline'` because the React UI uses inline style
   attributes. Swagger/ReDoc under `/docs` and `/redoc` are exempt from CSP and should be

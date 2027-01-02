@@ -6,8 +6,10 @@ the OpenTelemetry protocol path convention.
 
 from __future__ import annotations
 
+import logging
 import os
 import re
+import time
 from collections.abc import Iterator
 from datetime import datetime
 from pathlib import Path
@@ -29,6 +31,7 @@ from ..fetch import (
     DEFAULT_SCAPHANDRE_METRIC,
     DEFAULT_TIMEOUT_SECONDS,
     MAX_TIMEOUT_SECONDS,
+    FetchPolicy,
     FetchRequestError,
     FetchUpstreamError,
     fetch_kepler_snapshot,
@@ -69,6 +72,14 @@ from ..service import (
     trace_detail,
 )
 from ..storage import Database
+from .access_log import (
+    ACCESS_LOGGER_NAME,
+    REQUEST_ID_HEADER,
+    AccessLogConfigurationError,
+    format_access_line,
+    resolve_access_log_mode,
+    resolve_request_id,
+)
 from .auth import AuthConfigurationError, bearer_credential, resolve_api_token, token_matches
 
 
@@ -300,6 +311,8 @@ def create_app(
     extra_sensitive_patterns: list[str] | None = None,
     extra_span_attributes: list[str] | None = None,
     api_token: str | None = None,
+    access_log_mode: str | None = None,
+    fetch_policy: FetchPolicy | None = None,
 ) -> FastAPI:
     # Validate before creating any database or serving anything: a malformed token is a
     # startup error rather than a silently unusable or weak deployment.
@@ -307,6 +320,11 @@ def create_app(
         resolved_token = resolve_api_token(api_token)
     except AuthConfigurationError as exc:
         raise ValueError(str(exc)) from exc
+    try:
+        resolved_access_log_mode = resolve_access_log_mode(access_log_mode)
+    except AccessLogConfigurationError as exc:
+        raise ValueError(str(exc)) from exc
+    resolved_fetch_policy = fetch_policy if fetch_policy is not None else FetchPolicy.from_env()
     app = FastAPI(
         title="TraceCarbon API",
         version=__version__,
@@ -317,6 +335,8 @@ def create_app(
     # None means authentication is disabled (the local-first default). Never log or expose
     # the token itself.
     app.state.api_token = resolved_token
+    app.state.access_log_mode = resolved_access_log_mode
+    app.state.fetch_policy = resolved_fetch_policy
     if store_all_attributes is None:
         store_all_attributes = os.environ.get("TRACECARBON_STORE_ALL_ATTRIBUTES", "").lower() in (
             "1",
@@ -342,8 +362,28 @@ def create_app(
     boot.migrate()
     boot.close()
 
+    access_logger = logging.getLogger(ACCESS_LOGGER_NAME)
+
+    def _emit_access_log(request: Request, status_code: int, started: float, request_id: str) -> None:
+        if resolved_access_log_mode == "off":
+            return
+        client = request.client.host if request.client else None
+        line = format_access_line(
+            resolved_access_log_mode,
+            request_id=request_id,
+            method=request.method,
+            path=request.url.path,
+            status_code=status_code,
+            duration_ms=(time.perf_counter() - started) * 1000.0,
+            client=client,
+        )
+        access_logger.log(logging.INFO, line)
+
     @app.middleware("http")
     async def security_headers(request: Request, call_next: Any) -> Response:
+        started = time.perf_counter()
+        request_id = resolve_request_id(request.headers.get(REQUEST_ID_HEADER))
+        request.state.request_id = request_id
         response: Response
         if (
             resolved_token is not None
@@ -358,8 +398,14 @@ def create_app(
                 headers={"WWW-Authenticate": 'Bearer realm="TraceCarbon"'},
             )
         else:
-            response = await call_next(request)
+            try:
+                response = await call_next(request)
+            except Exception:
+                _emit_access_log(request, 500, started, request_id)
+                raise
+        response.headers.setdefault(REQUEST_ID_HEADER, request_id)
         _security_headers_for(response, request.url.path)
+        _emit_access_log(request, response.status_code, started, request_id)
         return response
 
     if resolved_token is not None:
@@ -882,6 +928,7 @@ def create_app(
                 zone=payload.zone,
                 timeout_seconds=payload.timeout_seconds,
                 max_bytes=MAX_IMPORT_BYTES,
+                policy=resolved_fetch_policy,
             )
             result = import_kepler_fetch(db, fetched, options=options)
         except FetchRequestError as exc:
@@ -921,6 +968,7 @@ def create_app(
                 metric=payload.metric,
                 timeout_seconds=payload.timeout_seconds,
                 max_bytes=MAX_IMPORT_BYTES,
+                policy=resolved_fetch_policy,
             )
             result = import_scaphandre_fetch(db, fetched, options=options)
         except FetchRequestError as exc:

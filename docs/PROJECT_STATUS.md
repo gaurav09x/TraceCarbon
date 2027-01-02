@@ -1419,3 +1419,41 @@ Still open after release: issue #16 live Kepler/Scaphandre validation remains bl
 Linux hardware with RAPL/powercap and BTF; issue #71 Spanergy adapter decision is pending;
 starter issues #77-#80 are open; no external trial report has been received; no external
 community post has been published (credentials/community rules still pending).
+
+## 15. Security boundary, fetch policy and trial/outreach freshness (2027-01-02)
+
+Implemented on `main` without touching the open contributor PRs #81-#84 (allocation
+conservation tests, backup CLI, reverse-proxy/TLS guide), which remain open.
+
+* Fetch target policy (`packages/tracecarbon/src/tracecarbon/fetch.py`): optional
+  `TRACECARBON_FETCH_ALLOWED_HOSTS` (exact comma-separated hostnames) and
+  `TRACECARBON_FETCH_BLOCK_PRIVATE=true` (resolve once, reject any non-global address
+  including IPv4-mapped/6to4/Teredo forms, then pin the validated IP via pinned
+  HTTP/HTTPS handlers with proxy env vars ignored). Wired into the API fetch routes at
+  app creation and read from the environment by the CLI/direct fetchers. Defaults stay
+  permissive for local Prometheus use.
+* Request IDs and opt-in structured access logs (`api/access_log.py`): every response
+  carries `X-Request-ID` (safe inbound id reused, otherwise random 32-hex);
+  `TRACECARBON_ACCESS_LOG=text|json` (default `off`) emits one line per request to
+  `tracecarbon.access` with method, path (no query string), status, duration, client
+  host and request id. Invalid values fail startup. `tracecarbon serve` attaches a
+  stderr handler and disables uvicorn's plain access line when enabled.
+* Docs: ADR-023 in `docs/TECHNICAL_DECISIONS.md`, updated `docs/SECURITY.md`,
+  `README.md`, `.env.example`, `docs/OUTREACH.md` (v0.3.0 status, why no external post
+  has been made, correct adapter count, refreshed feedback inventory) and landing page
+  trial links. No live Kepler/Scaphandre validation is claimed and no external trial
+  report or community post exists yet.
+
+Local checks (Windows 11, Python 3.11.9):
+
+| Command | Result |
+|---|---|
+| `pytest -q --cov=tracecarbon --cov-report=term --cov-precision=2` | **402 passed** (25 new); total coverage **95.76 %** |
+| `pytest tests/test_fetch.py tests/test_access_log.py` | **102 passed** |
+| `ruff check packages tests` / `ruff format --check packages tests` | Clean / 50 files formatted |
+| `mypy packages/tracecarbon/src` | No issues in 28 source files |
+
+Web app code was not changed (only a link on the static landing page); the 70 Vitest
+tests and 24 screenshots from section 14 are unchanged. CI results for this commit are
+recorded in the follow-up commit; external posting and trial recruitment still require
+maintainer accounts and community permissions.

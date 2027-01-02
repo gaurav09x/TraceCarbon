@@ -412,3 +412,40 @@ Decisions are recorded at the time they were made. Status values: **Accepted**,
   windows. An old run that allocated spans but lost its share history still has
   a row marked `missing`. A nonzero archive count shows that some shares survive.
   It cannot establish completeness. Existing CSV layouts and retention stay unchanged.
+
+## ADR-023: Optional fetch target policy and structured access logs (security boundary)
+
+* **Status:** Accepted (implemented 2027-01-02, unreleased).
+* **Context:** The local-first defaults are deliberate: a Prometheus on `127.0.0.1`
+  is the normal fetch target and the API binds loopback with no token. For shared or
+  proxied deployments, though, the explicit fetch routes could be pointed at internal
+  addresses (SSRF), and there was no request correlation id or opt-in access line for an
+  operator or reverse proxy to use. Raising the defaults was rejected because it would
+  break the local workflow, and adding an auth/audit platform was rejected as out of
+  scope for an evidence ledger.
+* **Decision:** Keep the permissive local-first defaults and document them as the
+  supported default. Add two opt-in controls read from the environment:
+  `TRACECARBON_FETCH_ALLOWED_HOSTS` (exact comma-separated hostnames; case and trailing
+  dot normalised; no wildcards/CIDR/ports) and `TRACECARBON_FETCH_BLOCK_PRIVATE`
+  (`1`/`true`/`yes`). With the private block on, the hostname is resolved once before
+  any request; every returned address must be globally routable unicast (IPv4-mapped,
+  6to4 and Teredo forms rejected or unwrapped), and the request then connects to the
+  validated IP through pinned HTTP/HTTPS connection classes with proxy environment
+  variables ignored. Checks run before query construction and before any socket is
+  opened; failures are `FetchRequestError` (API `422`, CLI exit `2`). The policy is
+  injected into `create_app(fetch_policy=...)`, stored on `app.state`, and read from the
+  environment by the CLI and direct fetcher functions. Separately, every HTTP response
+  carries `X-Request-ID` (safe inbound value matching `[A-Za-z0-9._-]{1,64}` or a random
+  32-hex id) and `TRACECARBON_ACCESS_LOG=text|json` (default `off`) emits one line per
+  request to the `tracecarbon.access` logger with method, path (never query string),
+  status, duration, client host and request id. `tracecarbon serve` attaches a stderr
+  handler and turns off uvicorn's plain access line; invalid access-log values fail
+  startup like a malformed token.
+* **Consequences:** Default behaviour is unchanged; operators who expose the API must
+  still set the token/TLS or the new controls. The block treats any private answer for
+  a hostname as fatal (no partial resolution), and pinned connections bypass
+  `HTTP_PROXY`/`HTTPS_PROXY`, which an operator relying on an egress proxy must know.
+  Access logs record client host and path but never headers, bodies, tokens or query
+  strings; there is no rotation or retention built in, and embedders using `create_app`
+  directly must configure logging themselves. The allowlist matches hostnames only, not
+  ports, so it does not restrict which port is contacted on an allowed host.

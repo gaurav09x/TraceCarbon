@@ -1343,3 +1343,209 @@ def test_api_fetch_scaphandre_upstream_timeout_size_and_parser_errors(client, st
     too_big = _scaph_api_fetch(client, stub, host="demo-host")
     assert too_big.status_code == 502
     assert "exceeds 64 bytes" in too_big.json()["detail"]
+
+
+# ---------------------------------------------------------------------------
+# optional fetch target policy (SSRF controls)
+# ---------------------------------------------------------------------------
+
+
+def test_fetch_policy_from_env_normalises_hosts_and_flag(monkeypatch):
+    from tracecarbon.fetch import (
+        FETCH_ALLOWED_HOSTS_ENV_VAR,
+        FETCH_BLOCK_PRIVATE_ENV_VAR,
+        FetchPolicy,
+    )
+
+    monkeypatch.setenv(
+        FETCH_ALLOWED_HOSTS_ENV_VAR,
+        " Prometheus.Internal , 127.0.0.1,,prometheus.internal. ",
+    )
+    monkeypatch.setenv(FETCH_BLOCK_PRIVATE_ENV_VAR, " YES ")
+    policy = FetchPolicy.from_env()
+    assert policy.allowed_hosts == ("127.0.0.1", "prometheus.internal")
+    assert policy.block_private is True
+
+    monkeypatch.setenv(FETCH_BLOCK_PRIVATE_ENV_VAR, "0")
+    monkeypatch.delenv(FETCH_ALLOWED_HOSTS_ENV_VAR)
+    default = FetchPolicy.from_env()
+    assert default.allowed_hosts == ()
+    assert default.block_private is False
+
+
+def test_fetch_allowed_hosts_blocks_before_network(stub):
+    from tracecarbon.fetch import FetchPolicy
+
+    stub.set_json(matrix_payload())
+    with pytest.raises(FetchRequestError, match="TRACECARBON_FETCH_ALLOWED_HOSTS"):
+        _fetch(stub, policy=FetchPolicy(allowed_hosts=("prometheus.internal",)))
+    assert stub.requests == []
+
+    fetched = _fetch(stub, policy=FetchPolicy(allowed_hosts=("127.0.0.1",)))
+    assert fetched.samples == 5
+    assert len(stub.requests) == 1
+
+    # The clock-label host is normalised (case and trailing dot), and Scaphandre shares
+    # the same policy check before any network I/O.
+    allowed = FetchPolicy(allowed_hosts=("prometheus.internal",))
+    allowed.check_host("PROMETHEUS.INTERNAL.")
+    with pytest.raises(FetchRequestError, match="TRACECARBON_FETCH_ALLOWED_HOSTS"):
+        fetch_scaphandre_snapshot(
+            url=stub.url,
+            start=START,
+            end=END,
+            step="15s",
+            policy=FetchPolicy(allowed_hosts=("other.internal",)),
+        )
+    assert len(stub.requests) == 1
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://127.0.0.1:9090",
+        "http://10.0.0.1:9090",
+        "http://172.16.0.1:9090",
+        "http://192.168.1.1:9090",
+        "http://169.254.169.254",
+        "http://100.64.0.1:9090",
+        "http://0.0.0.0:9090",
+        "http://[::1]:9090",
+        "http://[fe80::1]:9090",
+    ],
+)
+def test_block_private_rejects_non_public_literals_without_network(stub, url):
+    from tracecarbon.fetch import FetchPolicy
+
+    with pytest.raises(FetchRequestError, match="TRACECARBON_FETCH_BLOCK_PRIVATE"):
+        _fetch(stub, url=url, policy=FetchPolicy(block_private=True))
+    assert stub.requests == []
+
+
+def test_block_private_rejects_hostname_with_any_non_public_address(stub, monkeypatch):
+    import tracecarbon.fetch as fetch_module
+    from tracecarbon.fetch import FetchPolicy
+
+    monkeypatch.setattr(
+        fetch_module,
+        "_resolve_addresses",
+        lambda host, port: ["8.8.8.8", "10.0.0.5"],
+    )
+    with pytest.raises(FetchRequestError, match="non-public address 10.0.0.5"):
+        _fetch(
+            stub,
+            url="http://prom.example.test:9090",
+            policy=FetchPolicy(block_private=True),
+        )
+    assert stub.requests == []
+
+
+def test_block_private_reports_dns_resolution_failure(stub, monkeypatch):
+    import socket
+
+    import tracecarbon.fetch as fetch_module
+    from tracecarbon.fetch import FetchPolicy
+
+    def fail(*args: Any, **kwargs: Any) -> Any:
+        raise socket.gaierror("name not known")
+
+    monkeypatch.setattr(fetch_module.socket, "getaddrinfo", fail)
+    with pytest.raises(FetchRequestError, match="could not resolve url host"):
+        _fetch(
+            stub,
+            url="http://prom.example.test:9090",
+            policy=FetchPolicy(block_private=True),
+        )
+    assert stub.requests == []
+
+
+def test_block_private_pins_the_validated_address_for_the_request(stub, monkeypatch):
+    import socket
+    from urllib.parse import urlsplit
+
+    import tracecarbon.fetch as fetch_module
+    from tracecarbon.fetch import FetchPolicy
+
+    stub.set_json(matrix_payload())
+    port = urlsplit(stub.url).port
+    real_getaddrinfo = socket.getaddrinfo
+
+    def fake_getaddrinfo(host: Any, port_arg: Any, *args: Any, **kwargs: Any) -> Any:
+        if host == "prom.example.test":
+            return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", port_arg))]
+        return real_getaddrinfo(host, port_arg, *args, **kwargs)
+
+    monkeypatch.setattr(fetch_module.socket, "getaddrinfo", fake_getaddrinfo)
+    # Allow the loopback stub to act as a public target so the concrete connection path
+    # (including DNS pinning) is exercised without any external network access.
+    monkeypatch.setattr(fetch_module, "_is_public_address", lambda address: True)
+    fetched = _fetch(
+        stub,
+        url=f"http://prom.example.test:{port}",
+        policy=FetchPolicy(block_private=True),
+    )
+    assert fetched.samples == 5
+    assert len(stub.requests) == 1
+
+
+def test_pinned_https_handler_passes_tls_context(monkeypatch):
+    import tracecarbon.fetch as fetch_module
+
+    handler = fetch_module._PinnedHTTPSHandler("203.0.113.10")
+    seen: dict[str, Any] = {}
+
+    def fake_do_open(http_class: Any, req: Any, **kwargs: Any) -> Any:
+        seen["class"] = http_class
+        seen["kwargs"] = kwargs
+        return "response"
+
+    monkeypatch.setattr(handler, "do_open", fake_do_open)
+    request = fetch_module.Request("https://prom.example.test/api/v1/query_range")
+    assert handler.https_open(request) == "response"
+    assert seen["kwargs"]["context"] is handler._context
+    assert "check_hostname" in seen["kwargs"]
+
+
+def test_api_fetch_uses_fetch_policy_from_environment(tmp_path, stub, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from tracecarbon.api import create_app
+
+    payload = {
+        "url": stub.url,
+        "start": "2026-03-01T12:00:00Z",
+        "end": "2026-03-01T12:00:30Z",
+        "step": "15s",
+    }
+    monkeypatch.setenv("TRACECARBON_FETCH_BLOCK_PRIVATE", "true")
+    monkeypatch.delenv("TRACECARBON_FETCH_ALLOWED_HOSTS", raising=False)
+    app = create_app(str(tmp_path / "policy-block.db"))
+    with TestClient(app) as client:
+        kepler = client.post("/api/v1/fetch/kepler", json=payload)
+        assert kepler.status_code == 422
+        assert "TRACECARBON_FETCH_BLOCK_PRIVATE" in kepler.json()["detail"]
+        scaph = client.post("/api/v1/fetch/scaphandre", json={**payload, "host": "demo-host"})
+        assert scaph.status_code == 422
+        assert "TRACECARBON_FETCH_BLOCK_PRIVATE" in scaph.json()["detail"]
+    assert stub.requests == []
+
+    monkeypatch.delenv("TRACECARBON_FETCH_BLOCK_PRIVATE")
+    monkeypatch.setenv("TRACECARBON_FETCH_ALLOWED_HOSTS", "prometheus.internal")
+    app = create_app(str(tmp_path / "policy-allow.db"))
+    with TestClient(app) as client:
+        response = client.post("/api/v1/fetch/kepler", json=payload)
+        assert response.status_code == 422
+        assert "TRACECARBON_FETCH_ALLOWED_HOSTS" in response.json()["detail"]
+    assert stub.requests == []
+
+
+def test_cli_fetch_respects_fetch_policy_environment(tmp_path, capsys, stub, monkeypatch):
+    from tracecarbon.fetch import FETCH_BLOCK_PRIVATE_ENV_VAR
+
+    monkeypatch.setenv(FETCH_BLOCK_PRIVATE_ENV_VAR, "true")
+    code = main(_cli_args(stub, tmp_path / "policy.db"))
+    captured = capsys.readouterr()
+    assert code == 2
+    assert FETCH_BLOCK_PRIVATE_ENV_VAR in captured.err
+    assert stub.requests == []
+    assert not (tmp_path / "policy.db").exists()

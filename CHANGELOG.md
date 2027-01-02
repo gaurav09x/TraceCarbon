@@ -6,6 +6,20 @@ All notable changes to TraceCarbon are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+* Optional outbound fetch target restrictions: `TRACECARBON_FETCH_ALLOWED_HOSTS`
+  (exact comma-separated hostnames) and `TRACECARBON_FETCH_BLOCK_PRIVATE=true`
+  (refuse targets resolving to loopback, private, link-local, multicast, reserved,
+  unspecified or IPv4-mapped/6to4/Teredo forms, and pin the validated IP for the
+  request, ignoring proxy environment variables). Defaults stay permissive for local
+  Prometheus use; see `docs/SECURITY.md` and ADR-023.
+* Every HTTP response now includes `X-Request-ID` (safe inbound id reused, otherwise a
+  random 32-hex id). New opt-in `TRACECARBON_ACCESS_LOG=text|json` (default `off`)
+  emits one structured line per request to the `tracecarbon.access` logger without
+  query strings, headers, bodies or tokens; invalid values fail startup.
+* Added ADR-023 recording the security-boundary decision.
+
 ## [0.3.0] - 2027-01-02
 
 ### Added

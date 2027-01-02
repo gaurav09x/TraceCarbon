@@ -368,8 +368,12 @@ fetcher sends one GET from the TraceCarbon process to the URL you give it, refus
 redirects and URL credentials, times out after 10 s by default (max 60 s) and caps the
 response at the import size limit. Treat it as an operator action: enable
 `TRACECARBON_API_TOKEN` when the API is reachable by others, and do not expose the fetch
-route to untrusted callers who could point it at internal hosts (see
-[docs/SECURITY.md](docs/SECURITY.md)).
+route to untrusted callers who could point it at internal hosts. For shared deployments,
+also set `TRACECARBON_FETCH_ALLOWED_HOSTS` (exact comma-separated hostnames) and/or
+`TRACECARBON_FETCH_BLOCK_PRIVATE=true` (refuse targets resolving to loopback, private,
+link-local, multicast, reserved or unspecified addresses and pin the validated address;
+off by default so a local Prometheus keeps working). See
+[docs/SECURITY.md](docs/SECURITY.md) and [.env.example](.env.example).
 
 For one Scaphandre metric (host power is the default; host energy is a counter, host and
 process power are gauges):
@@ -522,6 +526,12 @@ When the token is set:
   or audit trail. Use TLS and a reverse proxy for anything beyond a trusted network. See
   [docs/SECURITY.md](docs/SECURITY.md).
 
+Every response carries `X-Request-ID` (a safe inbound id is reused, otherwise a random
+one). Set `TRACECARBON_ACCESS_LOG=text` or `json` to log one structured line per request
+(method, path without query string, status, duration, client host, request id; never
+headers, bodies or tokens). It is off by default; `tracecarbon serve` writes it to stderr
+and disables uvicorn's plain access line while enabled.
+
 ## API
 
 Versioned routes under `/api/v1/*`: `health`, `overview`, `adapters`, `services`, `traces`,
@@ -626,7 +636,8 @@ Compose stack, and dependency review. See [docs/DEVELOPMENT.md](docs/DEVELOPMENT
   `tracecarbon fetch kepler`, `tracecarbon fetch scaphandre`) make outbound HTTP requests
   to operator-supplied URLs. They are covered by the optional bearer token when it is
   configured; without it they are open like the rest of the API, so restrict them at the
-  network/proxy layer.
+  network/proxy layer or set `TRACECARBON_FETCH_ALLOWED_HOSTS` and/or
+  `TRACECARBON_FETCH_BLOCK_PRIVATE=true` (off by default for local Prometheus use).
 - CodeCarbon 3.3.3 writes CSV timestamps as local wall-clock time with no offset. Pass
   `--utc-offset` (or `utc_offset` in the API) when the producing host is not on UTC, or the
   imported window will be shifted and may not correlate with traces.
