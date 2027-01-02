@@ -1151,6 +1151,33 @@ describe('Measurements page', () => {
     expect(traceLink).toHaveAttribute('href', `#/traces/${'a'.repeat(32)}`);
     expect(within(detail).getByText(/1 more span is ambiguous/)).toBeInTheDocument();
   });
+
+  it('moves focus to Close detail on open and closes on Escape while returning focus to the row', async () => {
+    const user = userEvent.setup();
+    renderAt('#/measurements');
+    const toggle = await screen.findByRole('button', { name: 'synthetic.fixture' });
+    await user.click(toggle);
+
+    const detail = await screen.findByRole('region', { name: 'Observation detail' });
+    const closeButton = await within(detail).findByRole('button', { name: 'Close detail' });
+    await waitFor(() => expect(closeButton).toHaveFocus());
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('region', { name: 'Observation detail' })).not.toBeInTheDocument();
+    expect(toggle).toHaveFocus();
+
+    // Mouse click on the table row still opens the detail and restores focus on button close.
+    const row = toggle.closest('tr');
+    expect(row).not.toBeNull();
+    await user.click(row!);
+    const reopened = await screen.findByRole('region', { name: 'Observation detail' });
+    const reopenedClose = await within(reopened).findByRole('button', { name: 'Close detail' });
+    await waitFor(() => expect(reopenedClose).toHaveFocus());
+
+    await user.click(reopenedClose);
+    expect(screen.queryByRole('region', { name: 'Observation detail' })).not.toBeInTheDocument();
+    expect(toggle).toHaveFocus();
+  });
 });
 
 describe('SCI workspace', () => {
