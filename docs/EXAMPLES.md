@@ -302,6 +302,8 @@ generates.
 
 ```powershell
 .\.venv\Scripts\tracecarbon.exe correlate --db data/examples.db
+# Preview before storing allocation shares
+.\.venv\Scripts\tracecarbon.exe allocate --db data/examples.db --dry-run
 .\.venv\Scripts\tracecarbon.exe allocate --db data/examples.db
 # Optional: rerun with the CPU-time-weighted policy (replaces the current shares)
 .\.venv\Scripts\tracecarbon.exe allocate --db data/examples.db --policy cpu-time-weighted/v1
@@ -317,6 +319,9 @@ run. Both registered policies use the same sweep and conservation checks; the de
 divides it by each span's `tracecarbon.cpu_time_ms` attribute when positive and finite,
 otherwise by its wall-clock duration in milliseconds as a documented CPU-time proxy.
 Unknown policy ids exit with code 2 and print the supported ids.
+With `--dry-run`, the allocation command prints the run summary and `records_planned`
+(the same count as `records_stored` for the same inputs and policy), along with
+`dry_run: true`, without storing any allocation run or share rows.
 
 To inspect the current shares per service across observation windows without re-running
 allocation:
@@ -449,6 +454,19 @@ Incomplete example (M omitted):
 
 Expected: `status: "incomplete"`, `missing_inputs: ["embodied emissions (M)"]`,
 `result: null`, and no invented value.
+
+Export a stored report from the CLI without recalculating it (use the `report_id` from
+the JSON calculation response):
+
+```powershell
+$report = .\.venv\Scripts\tracecarbon.exe sci calculate --db data/examples.db `
+  --request examples/sci/request_complete.json | ConvertFrom-Json
+.\.venv\Scripts\tracecarbon.exe sci export $report.report_id --db data/examples.db --format markdown
+.\.venv\Scripts\tracecarbon.exe sci export $report.report_id --db data/examples.db --format json
+```
+
+The export is written to stdout; Markdown is the default when `--format` is omitted.
+An unknown report id exits `2` with `error:` on stderr.
 
 Markdown export over HTTP:
 
