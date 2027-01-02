@@ -3,12 +3,14 @@ import { getAuthToken } from './auth';
 export class ApiError extends Error {
   status: number;
   detail: string;
+  requestId: string | null;
 
-  constructor(status: number, detail: string) {
+  constructor(status: number, detail: string, requestId: string | null = null) {
     super(detail);
     this.name = 'ApiError';
     this.status = status;
     this.detail = detail;
+    this.requestId = requestId;
   }
 }
 
@@ -43,9 +45,11 @@ function requestHeaders(accept: string): Record<string, string> {
   return headers;
 }
 
-function failure(status: number, body: unknown): ApiError {
-  if (status === 401) return new ApiError(401, AUTH_REQUIRED_MESSAGE);
-  return new ApiError(status, describeDetail(body) ?? `Request failed with HTTP ${status}.`);
+function failure(response: Response, body: unknown): ApiError {
+  const { status } = response;
+  const requestId = response.headers.get('X-Request-ID') || null;
+  if (status === 401) return new ApiError(401, AUTH_REQUIRED_MESSAGE, requestId);
+  return new ApiError(status, describeDetail(body) ?? `Request failed with HTTP ${status}.`, requestId);
 }
 
 export async function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> {
@@ -63,7 +67,7 @@ export async function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> 
     } catch {
       // Keep null; the status code is enough to describe the failure.
     }
-    throw failure(response.status, body);
+    throw failure(response, body);
   }
   return (await response.json()) as T;
 }
@@ -93,7 +97,7 @@ export async function apiSend<T>(
     // Non-JSON response; handled below.
   }
   if (!response.ok) {
-    throw failure(response.status, body);
+    throw failure(response, body);
   }
   return body as T;
 }
