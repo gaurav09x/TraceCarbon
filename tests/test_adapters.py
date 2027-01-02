@@ -43,9 +43,10 @@ def test_registry_lists_available_and_planned_with_licenses():
         "scaphandre-prometheus",
         "scaphandre-json",
         "generic-json",
+        "green-metrics-tool-export",
     } <= ids
     planned = {a["id"] for a in adapter_info() if a["status"] == "planned"}
-    assert "green-metrics-tool-export" in planned
+    assert "green-metrics-tool-export" not in planned
     assert "spanergy" in planned
     assert "scaphandre-prometheus" not in planned
     assert set(PARSERS) == {
@@ -55,6 +56,7 @@ def test_registry_lists_available_and_planned_with_licenses():
         "scaphandre-prometheus",
         "scaphandre-json",
         "generic-json",
+        "green-metrics-tool-export",
     }
     for item in adapter_info():
         assert item["license"]
@@ -76,6 +78,111 @@ def test_every_available_adapter_sample_command_imports_with_its_own_id():
         command = item["sample_command"]
         assert command, item["id"]
         assert command.startswith(f"tracecarbon import {item['id']} "), (item["id"], command)
+
+
+# ---------------------------------------------------------------------------
+# Green Metrics Tool
+
+
+GMT = "green-metrics-tool-export"
+GMT_SAMPLE = Path(__file__).resolve().parents[1] / "examples/green-metrics-tool/runtime.json"
+MACHINE = "psu_energy_ac_mcp_machine"
+CONTAINER = "psu_energy_cgroup_container"
+
+
+def test_gmt_fixture_is_synthetic_and_keeps_scopes_separate():
+    text = GMT_SAMPLE.read_text()
+    options = ImportOptions(host_name="test-host", source_file="runtime.json")
+    machine, container = PARSERS[GMT](text, options)
+    assert machine.evidence_class == container.evidence_class == EvidenceClass.synthetic
+    assert not machine.direct_measurement and not container.direct_measurement
+    assert machine.target.host_name == container.target.host_name == "test-host"
+    assert machine.target.container_name is None
+    assert container.target.container_name == "api"
+    assert machine.value == 45_000_000 and machine.unit == "uJ"
+    assert machine.normalized_value == 45 and container.normalized_value == 12
+    assert machine.period_start.isoformat() == "2026-03-01T12:00:00+00:00"
+    assert machine.duration_seconds() == container.duration_seconds() == 10
+    assert container.raw_reference.source_file == "runtime.json"
+    assert container.raw_reference.extra["metric"] == CONTAINER
+    assert machine.raw_reference.extra["detail_name"] == "[MACHINE]"
+    assert machine.observation_id != container.observation_id
+    assert machine.quality.limitations and container.quality.limitations
+
+
+def test_gmt_classifies_by_provider_and_ignores_other_phases():
+    data = json.loads(GMT_SAMPLE.read_text())
+    del data["synthetic"]
+    phases = data["phase_stats"]["data"]
+    phases["[BASELINE]"] = phases["[RUNTIME]"]
+    opts = ImportOptions(host_id="host-1")
+    machine, container = PARSERS[GMT](json.dumps(data), opts)
+    assert machine.direct_measurement and machine.evidence_class == EvidenceClass.measured
+    assert not container.direct_measurement and container.evidence_class == EvidenceClass.estimated
+    metrics = phases["[RUNTIME]"]["data"]
+    metrics["psu_energy_ac_xgboost_machine"] = metrics.pop(MACHINE)
+    model, _ = PARSERS[GMT](json.dumps(data), opts)
+    assert not model.direct_measurement and model.evidence_class == EvidenceClass.estimated
+
+
+def test_gmt_filter_is_idempotent_and_does_not_require_container_data():
+    data = json.loads(GMT_SAMPLE.read_text())
+    options = ImportOptions(host_name="host")
+    machine, container = PARSERS[GMT](json.dumps(data), options)
+    selected = PARSERS[GMT](json.dumps(data), ImportOptions(host_name="host", metric=CONTAINER))
+    assert [o.observation_id for o in selected] == [container.observation_id]
+    del data["phase_stats"]["data"]["[RUNTIME]"]["data"][CONTAINER]
+    assert [o.observation_id for o in PARSERS[GMT](json.dumps(data), options)] == [machine.observation_id]
+
+
+@pytest.mark.parametrize("value", [-1, True, "100", None, float("inf"), float("nan")])
+def test_gmt_rejects_invalid_energy(value):
+    data = json.loads(GMT_SAMPLE.read_text())
+    metric = data["phase_stats"]["data"]["[RUNTIME]"]["data"][MACHINE]
+    metric["data"]["[MACHINE]"]["data"][data["run"]["id"]]["mean"] = value
+    with pytest.raises(AdapterError):
+        PARSERS[GMT](json.dumps(data), ImportOptions(host_name="host"))
+
+
+def test_gmt_rejects_failed_runs_and_ambiguous_windows():
+    opts = ImportOptions(host_name="host")
+    data = json.loads(GMT_SAMPLE.read_text())
+    data["run"]["failed"] = True
+    with pytest.raises(AdapterError, match="failed run"):
+        PARSERS[GMT](json.dumps(data), opts)
+    data["run"]["failed"] = False
+    data["run"]["phases"] *= 2
+    with pytest.raises(AdapterError, match="exactly one"):
+        PARSERS[GMT](json.dumps(data), opts)
+
+
+def test_gmt_rejects_unavailable_metrics_and_mismatched_details():
+    data = json.loads(GMT_SAMPLE.read_text())
+    with pytest.raises(AdapterError, match="no supported"):
+        PARSERS[GMT](json.dumps(data), ImportOptions(host_name="host", metric="unknown"))
+    detail = data["phase_stats"]["data"]["[RUNTIME]"]["data"][CONTAINER]["data"]["api"]
+    detail["data"] = {"other": {"mean": 1}}
+    with pytest.raises(AdapterError, match="same single run"):
+        PARSERS[GMT](json.dumps(data), ImportOptions(host_name="host"))
+
+
+def test_gmt_rejects_mixed_runs_bad_windows_and_wrong_units():
+    opts = ImportOptions(host_name="host")
+    data = json.loads(GMT_SAMPLE.read_text())
+    with pytest.raises(AdapterError):
+        PARSERS[GMT](json.dumps(data), ImportOptions())
+    data["phase_stats"]["comparison_identifiers"].append("other")
+    with pytest.raises(AdapterError):
+        PARSERS[GMT](json.dumps(data), opts)
+    data["phase_stats"]["comparison_identifiers"].pop()
+    phase = data["run"]["phases"][0]
+    phase["end"] = phase["start"]
+    with pytest.raises(AdapterError):
+        PARSERS[GMT](json.dumps(data), opts)
+    phase["end"] += 1
+    data["phase_stats"]["data"]["[RUNTIME]"]["data"][MACHINE]["unit"] = "mW"
+    with pytest.raises(AdapterError):
+        PARSERS[GMT](json.dumps(data), opts)
 
 
 # ---------------------------------------------------------------------------

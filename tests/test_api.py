@@ -1,6 +1,7 @@
 import gzip
 import io
 import json
+from pathlib import Path
 
 import pytest
 from opentelemetry.proto.collector.trace.v1.trace_service_pb2 import ExportTraceServiceRequest
@@ -148,8 +149,9 @@ def test_adapters_lists_available_and_planned(client):
         "scaphandre-prometheus",
         "scaphandre-json",
         "generic-json",
+        "green-metrics-tool-export",
     }
-    assert {"green-metrics-tool-export", "spanergy"} <= set(body["planned"])
+    assert "spanergy" in body["planned"]
     for adapter in body["adapters"]:
         assert adapter["limitations"], adapter["id"]
 
@@ -634,6 +636,16 @@ def _import(client, adapter: str, content: str | bytes, filename: str = "snapsho
     )
 
 
+def test_import_gmt_runtime(client):
+    text = (Path(__file__).resolve().parents[1] / "examples/green-metrics-tool/runtime.json").read_text()
+    response = _import(client, "green-metrics-tool-export", text, "runtime.json", host="demo")
+    assert response.status_code == 200
+    assert response.json()["inserted"] == 2
+    assert response.json()["evidence_classes"] == ["synthetic"]
+    again = _import(client, "green-metrics-tool-export", text, "runtime.json", host="demo")
+    assert again.json()["duplicates_skipped"] == 2
+
+
 def test_import_utc_offset_form_field(client):
     csv_text = "timestamp,duration,energy_consumed\n2026-12-29T16:12:02,10,0.001\n"
     ok = _import(client, "codecarbon-csv", csv_text, "emissions.csv", host="h", utc_offset="+05:30")
@@ -806,7 +818,7 @@ def test_import_errors(client):
     not_utf8 = _import(client, "powerjoular-csv", b"\xff\xfe\x00", "x.csv", host="h")
     assert not_utf8.status_code == 422
     assert "UTF-8" in not_utf8.json()["detail"]
-    planned = _import(client, "green-metrics-tool-export", "data", "x.txt", host="h")
+    planned = _import(client, "spanergy", "data", "x.txt", host="h")
     assert planned.status_code == 422
 
 

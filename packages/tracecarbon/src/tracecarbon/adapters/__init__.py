@@ -8,6 +8,7 @@ from __future__ import annotations
 
 # Importing the modules registers the available adapters in ADAPTER_REGISTRY.
 from . import codecarbon as _codecarbon  # noqa: E402,F401
+from . import gmt as _gmt  # noqa: E402,F401
 from . import kepler as _kepler  # noqa: E402,F401
 from . import planned as _planned  # noqa: E402,F401
 from . import powerjoular as _powerjoular  # noqa: E402,F401
@@ -19,6 +20,7 @@ from .generic_json import parse_generic_json  # noqa: E402
 # adapter id -> pure parser function used by the CLI and API import endpoints
 PARSERS = {
     "codecarbon-csv": _codecarbon.parse_codecarbon,
+    _gmt.ADAPTER_ID: _gmt.parse,
     "kepler-prometheus": _kepler.parse_kepler,
     "powerjoular-csv": _powerjoular.parse_powerjoular,
     "scaphandre-prometheus": _scaphandre.parse_scaphandre,

@@ -248,10 +248,10 @@ validated on real runs — see [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md))
 | `kepler-prometheus` | Prometheus text snapshot of `kepler_container_cpu_joules_total` | `measured` | Kepler v0.14.3, Apache-2.0 |
 | `scaphandre-prometheus` | Prometheus text snapshot of timestamped Scaphandre host/process power or energy metrics | `measured` for host energy/power; `estimated` for per-process power | Scaphandre v1.0.3, Apache-2.0 |
 | `scaphandre-json` | Scaphandre JSON exporter array of reports (host and top consumers, epoch-second timestamps) | `measured` for host power; `estimated` for per-process power | Scaphandre v1.0.3, Apache-2.0 |
+| `green-metrics-tool-export` | [GMT runtime totals](docs/MEASUREMENT_AND_ATTRIBUTION.md#green-metrics-tool-v50) | `measured` for the MCP meter, `estimated` for XGBoost and container shares | GMT v5.0, AGPL-3.0, data import only |
 | `generic-json` | Documented JSON observation shape | Derived per item from declared method/direct status | Your exporter |
 
-Planned and listed honestly as `planned` (no parser yet): `green-metrics-tool-export`,
-`spanergy`.
+The `spanergy` adapter is planned and has no parser yet.
 
 ```powershell
 # CodeCarbon CSV (estimated)
@@ -609,7 +609,7 @@ Compose stack, and dependency review. See [docs/DEVELOPMENT.md](docs/DEVELOPMENT
   validates shape, not truthfulness. The same applies to SCI declarations.
 - GSF SCI-for-OpenTelemetry semantic conventions are a Pre-Draft and are not adopted as a
   wire contract; see ADR-012.
-- Green Metrics Tool and Spanergy adapters are planned, not implemented.
+- Green Metrics Tool imports support selected runtime energy metrics. Container shares overlap the machine total. Use `--metric` to select one series. Spanergy is planned.
 - The Scaphandre Prometheus adapter reads timestamped text snapshots; Scaphandre's raw
   `/metrics` output has no sample timestamps and is rejected rather than given invented
   windows. The `scaphandre-json` adapter reads the JSON exporter's complete report array

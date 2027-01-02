@@ -290,7 +290,7 @@ caveats are in [SECURITY.md](SECURITY.md); opt-in cron/systemd templates are in
 
 | Dimension | Base unit | Supported units (examples) |
 |---|---|---|
-| Energy | `J` | `J`, `kJ`, `MJ`, `Wh`, `kWh`, `MWh` |
+| Energy | `J` | `uJ`, `J`, `kJ`, `MJ`, `Wh`, `kWh`, `MWh` |
 | Power | `W` | `W`, `mW`, `kW`, `MW` |
 | Carbon mass | `gCO2e` | `gCO2e`, `kgCO2e`, `tCO2e`, `mgCO2e` |
 | Carbon intensity | `gCO2e/kWh` | `gCO2e/kWh`, `kgCO2e/kWh`, `gCO2e/Wh`, `kgCO2e/MWh`, `tCO2e/MWh` |

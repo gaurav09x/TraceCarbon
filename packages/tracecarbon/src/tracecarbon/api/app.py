@@ -811,7 +811,9 @@ def create_app(
         namespace: Annotated[str | None, Form()] = None,
         service: Annotated[str | None, Form()] = None,
         process_pid: Annotated[int | None, Form()] = None,
-        metric: Annotated[str | None, Form()] = None,
+        metric: Annotated[
+            str | None, Form(description="Metric name, including a GMT runtime energy metric")
+        ] = None,
         zone: Annotated[str | None, Form()] = None,
         source_version: Annotated[str | None, Form()] = None,
         utc_offset: Annotated[

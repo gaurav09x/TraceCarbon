@@ -891,7 +891,7 @@ export function IntegrationsPage() {
         <Notice tone="warn" tag="Not built in">
           There is no CodeCarbon, PowerJoular, Kepler, Scaphandre, Green Metrics Tool or Spanergy runtime dependency
           here — only format import from files or snapshots those tools produce, plus the explicit Kepler and Scaphandre
-          queries above. Green Metrics Tool and Spanergy adapters are planned, not implemented. No adapter
+          queries above. GMT imports saved runtime statistics. Spanergy is still planned. No adapter
           authenticates to a cloud provider or reads live hardware counters; Scaphandre imports need timestamped
           Prometheus-stored samples because its own /metrics endpoint emits no timestamps, and Kepler or Scaphandre
           fetching requires a Prometheus server that already scrapes the tool.

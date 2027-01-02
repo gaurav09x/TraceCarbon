@@ -53,12 +53,11 @@ never read the database and never modify the input. The CLI and API use the same
 | `kepler-prometheus` | Kepler v0.14.3 (Apache-2.0), checked 2026-12-27; metric/label reference and Prometheus query API re-checked 2026-12-29 | Prometheus text exposition snapshot with explicit millisecond timestamps | `measured` | medium | Reads one cumulative counter (default `kepler_container_cpu_joules_total`) for one `--metric` and one `--zone`. Consecutive samples for the same label set produce a delta; negative deltas (counter reset) are skipped with a warning. Labels map to `container_id`, `container_name`, `pod`, `node`, `zone`. Label values are unescaped in one pass (`\\`, `\"`, `\n`). A snapshot for this adapter can be produced by the separate HTTP fetcher below. |
 | `scaphandre-prometheus` | Scaphandre v1.0.3 (Apache-2.0), checked 2026-12-29 | Prometheus text exposition snapshot with explicit millisecond timestamps | `measured` for host energy/power; `estimated` for per-process power | medium (host); low (process) | Reads `scaph_host_energy_microjoules` (counter Δ → J), `scaph_host_power_microwatts` and `scaph_process_power_consumption_microwatts` (gauge → W, left sample held over `[t_i, t_{i+1})`). Omit `--metric` (or pass `all`) to import every supported metric present; otherwise one supported metric name filters. Requires ≥ 2 timestamped samples per series. Scaphandre's own `/metrics` exporter writes **no timestamps** (verified in `src/exporters/prometheus.rs` at v1.0.3), so only a Prometheus-stored/federated/exported snapshot works; untimestamped input is refused with an explanation. Host energy/power are sensor/platform telemetry. Scaphandre computes per-process power as host power change × the process's CPU-usage share between scrapes, so the adapter stores it as `estimated` / `modeled_estimate`, `direct_measurement=false`, quality `low`, and says so in every limitation list. |
 | `scaphandre-json` | Scaphandre v1.0.3 (Apache-2.0), `src/exporters/json.rs` checked 2026-12-31 | JSON exporter report array (`host.consumption` and `consumers[].consumption` in microwatts, epoch-second timestamps, optional container metadata and full cmdline) | `measured` for host power; `estimated` for per-process power | medium (host); low (process) | Reads the complete JSON array written by `scaphandre --exporters json` after a timed run or clean Ctrl+C. Each report is a gauge sample; the left sample is held over `[sample_i, sample_i+1)` and the final sample is dropped. `host.consumption` becomes host power (platform telemetry, measured); `consumers[].consumption` is Scaphandre's modelled process share (host power delta x CPU usage share), recorded as `estimated` / `modeled_estimate`, `direct_measurement=false`. Consumers map `container.id`/`name` to container identity and `pid`/`exe` to process identity; the JSON exporter has no Kubernetes labels, so those require explicit identity options. Only the top N consumers per report are present (default 10); missing intervals are not interpolated. `cmdline` is always stored as `[redacted]`. `--metric` may select `scaph_host_power_microwatts` or `scaph_process_power_consumption_microwatts`. |
+| `green-metrics-tool-export` | Green Metrics Tool v5.0, checked 2027-01-02 | Run and phase statistics JSON | `measured` for MCP, `estimated` for XGBoost and containers | unknown | [Runtime only](#green-metrics-tool-v50), host required |
 | `generic-json` | TraceCarbon schema v1 | JSON array or `{"observations": [...]}` | derived from `method` + `direct_measurement` | caller-supplied | For custom instrumentation. The caller declares method and directness; a contradictory `evidence_class` is rejected. |
 | `synthetic.fixture` | internal | n/a | `synthetic` | unknown | Demo generator only; every observation carries the synthetic warning and limitations. |
 
-**Planned, not implemented:** `green-metrics-tool-export`, `spanergy`. They appear in
-`/api/v1/adapters` with `status: "planned"` so the UI and CLI tell the truth about coverage.
-Importing them fails with an explicit error.
+The `spanergy` adapter is listed as `planned` in `/api/v1/adapters` and cannot be imported yet.
 
 ### Timestamps without an offset (`--utc-offset` / `utc_offset`)
 
@@ -169,14 +168,55 @@ Free-form `cmdline` and any label whose key looks credential-like (`secret`, `to
 `[redacted]` in both `hardware.labels` and `raw_reference.extra.labels`. Series carrying no
 host, container or process identity are rejected rather than stored untargeted.
 
+### Green Metrics Tool v5.0
+
+`green-metrics-tool-export` reads the energy totals of **one** GMT run. It needs two saved
+JSON responses because the single-run statistics give totals but not their start and end
+times. For the same run id, save `GET /v2/run/{run_id}` as `run.json` and
+`GET /v1/phase_stats/single/{run_id}` as `stats.json`. This local command packages the
+two `data` objects for TraceCarbon and omits the other run metadata:
+
+```sh
+jq -s '{run: (.[0].data | {id, phases, failed}), phase_stats: .[1].data}' run.json stats.json > runtime.json
+tracecarbon import green-metrics-tool-export runtime.json --host bench-01 --db bench.db
+```
+
+The JSON wrapper is a TraceCarbon convention, not a native GMT endpoint. Use `--host` or
+`--host-id` to identify the machine in your traces. A GMT machine number is not an
+OpenTelemetry host id. The adapter keeps the host and uses GMT's detail names for
+containers. It does not copy service or process labels onto a whole-machine reading.
+
+The parser matches `run.id` to the sole `phase_stats.comparison_identifiers` entry and
+takes the `[RUNTIME]` phase's `start` and `end` as Unix microseconds. It reads
+`phase_stats.data["[RUNTIME]"].data[metric].data[detail].data[run_id].mean`. This is
+the value of a single run's `TOTAL`, in `uJ`, normalised to joules. The raw reference
+keeps the run id, phase, metric and detail name. Other phases, power series, component
+counters and the baseline-inclusive slice metric are ignored.
+
+| Metric | Detail | Interpretation |
+|---|---|---|
+| `psu_energy_ac_mcp_machine` | `[MACHINE]` | Whole-machine reading from the [MCP meter](https://docs.green-coding.io/docs/measuring/metric-providers/psu-energy-ac-mcp-machine/) |
+| `psu_energy_ac_xgboost_machine` | `[MACHINE]` | Whole-machine [model estimate](https://docs.green-coding.io/docs/measuring/metric-providers/psu-energy-xgboost-machine/) |
+| `psu_energy_cgroup_container` | Container name | [Estimated share](https://docs.green-coding.io/docs/measuring/measuring-containers/) of energy above baseline, apportioned by CPU use |
+
+**Do not add these observations together.** They describe overlapping scopes. To import
+one series, pass its exact name with `--metric`. The [example](../examples/green-metrics-tool/runtime.json)
+is hand-written and carries `"synthetic": true`, which makes every observation synthetic.
+Use a separate demo database for that file.
+
+Format checked 2027-01-02 against GMT v5.0 (2026-12-09):
+[API responses](https://github.com/green-coding-solutions/green-metrics-tool/blob/v5.0/api/scenario_runner.py),
+[statistics structure](https://github.com/green-coding-solutions/green-metrics-tool/blob/v5.0/api/api_helpers.py),
+[phase totals](https://github.com/green-coding-solutions/green-metrics-tool/blob/v5.0/lib/phase_stats.py)
+and [units](https://docs.green-coding.io/docs/general-info/units-and-dimensions/).
+
 ### Licence notes
 
 * CodeCarbon (MIT), Kepler (Apache-2.0) and Scaphandre (Apache-2.0) are permissively
   licensed; only their exported text formats are read.
 * PowerJoular is **GPL-3.0**. TraceCarbon contains no PowerJoular code; it parses CSV text
   the operator exports from PowerJoular.
-* Green Metrics Tool is **AGPL-3.0**. No code is copied or linked. A future adapter would
-  import exported data only.
+* Green Metrics Tool is **AGPL-3.0**. No code is copied or linked. The adapter reads exported data only.
 * Spanergy is research prior art. Its allocation idea is reimplemented independently and
   documented as prior art in [TECHNICAL_DECISIONS.md](TECHNICAL_DECISIONS.md) (ADR-007).
 
