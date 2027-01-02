@@ -1454,9 +1454,9 @@ Local checks (Windows 11, Python 3.11.9):
 | `mypy packages/tracecarbon/src` | No issues in 28 source files |
 
 Web app code was not changed (only a link on the static landing page); the 70 Vitest
-tests and 24 screenshots from section 14 are unchanged. CI results for this commit are
-recorded in the follow-up commit; external posting and trial recruitment still require
-maintainer accounts and community permissions.
+tests and 24 screenshots from section 14 are unchanged. CI run #153 on the follow-up record commit 59f76b9 and Pages run #54 on it
+succeeded. External posting and trial recruitment still require maintainer accounts and
+community permissions.
 * CI run `#151` on `51d0a73` failed in the Python 3.12 jobs
   (`test_pinned_https_handler_passes_tls_context`: `HTTPSHandler` there does not set
   `_check_hostname` when constructed without arguments). Fixed in `3242a4b` by giving
