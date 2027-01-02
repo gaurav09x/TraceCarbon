@@ -127,8 +127,7 @@ release steps are in [docs/RELEASE.md](docs/RELEASE.md).
 
 The Windows PowerShell commands were executed for v0.2.0 on 2027-01-01; the v0.3.0 wheel
 was additionally installed from PyPI into a clean Windows virtual environment on
-2027-01-02 (`tracecarbon 0.3.0`, `demo seed --reset` exit 0). The POSIX commands were not
-executed by the maintainer on a Linux or macOS host; the POSIX PyPI quick-start was run in
+2027-01-02 (`tracecarbon 0.3.0`, `demo seed --reset` exit 0). The POSIX commands were not executed by the maintainer on a Linux or macOS host; the POSIX PyPI quick-start was run in
 a clean `python:3.12-slim` container (`scripts/validate-posix-quickstart.sh`) for 0.2.1 on
 2027-01-01 and for 0.3.0 on 2027-01-02 (health `ok` / version `0.3.0`, seeded allocation
 run and SCI reports read, `POSIX_QUICKSTART_OK`). That validates the published wheel in a
