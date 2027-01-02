@@ -8,6 +8,9 @@ All notable changes to TraceCarbon are documented here. The format follows
 
 ### Added
 
+* Import Green Metrics Tool v5.0 runtime energy from saved JSON responses (#70). Machine
+  readings and estimated container shares are separate observations.
+
 * Read-only archived allocation-run view on the Services page (issue #14): lists archived
   runs from `GET /api/v1/allocations/runs`, opens one run and its archived per-span shares
   from `GET /api/v1/allocations/runs/{run_id}` (paginated), shows run provenance

@@ -36,28 +36,6 @@ def _planned(
 
 
 _planned(
-    id="green-metrics-tool-export",
-    name="Green Metrics Tool measurement export",
-    source="Green Metrics Tool",
-    source_version="v5.0 (2026-12-09)",
-    license_name="AGPL-3.0 (upstream); TraceCarbon would import exported data only",
-    capabilities=[
-        "Planned: import container-level energy and machine-wide totals from a GMT measurement export",
-        "Planned: keep GMT's machine-wide headline value distinct from its optional per-container estimate",
-    ],
-    limitations=[
-        "Not implemented in this release. GMT orchestrates Docker containers and needs a dedicated Linux host; "
-        "it is a scenario measurement tool rather than a live observability agent.",
-        "GMT is AGPL-3.0; TraceCarbon must not copy its code into this Apache-2.0 repository.",
-    ],
-    required_permissions=[
-        "Collecting with GMT requires controlling Docker on a measurement machine. Importing an export requires "
-        "no elevated permissions in TraceCarbon.",
-    ],
-    documentation_url="https://docs.green-coding.io/",
-)
-
-_planned(
     id="spanergy",
     name="Spanergy post-processing",
     source="Spanergy research artifact (CCGrid 2026)",

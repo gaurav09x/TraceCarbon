@@ -652,7 +652,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--metric",
         help=(
             "Metric name to import: for Kepler defaults to kepler_container_cpu_joules_total; "
-            "for Scaphandre optional (default: all supported metrics present)"
+            "for Scaphandre and Green Metrics Tool optional (default: all supported metrics present)"
         ),
     )
     p_import.add_argument("--zone", help="Kepler zone label to import (default package)")

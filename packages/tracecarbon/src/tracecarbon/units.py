@@ -41,6 +41,7 @@ class _Unit:
 
 _UNITS: dict[str, _Unit] = {
     # energy -> J
+    "uJ": _Unit("energy", 1e-6, "J"),
     "J": _Unit("energy", 1.0, "J"),
     "kJ": _Unit("energy", 1e3, "J"),
     "MJ": _Unit("energy", 1e6, "J"),

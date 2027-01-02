@@ -365,12 +365,26 @@ const ADAPTERS: AdaptersResponse = {
     },
     {
       id: 'green-metrics-tool-export',
-      name: 'Green Metrics Tool measurement export',
-      kind: 'planned',
-      status: 'planned',
+      name: 'Green Metrics Tool runtime energy',
+      kind: 'import',
+      status: 'available',
       source: 'Green Metrics Tool',
       source_version_checked: 'v5.0 (2026-12-09)',
-      license: 'AGPL-3.0 (upstream); TraceCarbon would import exported data only',
+      license: 'AGPL-3.0 (upstream). Imports exported data only.',
+      capabilities: ['Reads a single run’s runtime energy totals.'],
+      limitations: ['Container shares overlap the machine total. Do not sum the two scopes.'],
+      required_permissions: ['Read access to the saved JSON file.'],
+      sample_command: 'tracecarbon import green-metrics-tool-export runtime.json --host demo-host',
+      documentation_url: 'https://docs.green-coding.io/docs/measuring/measuring-containers/',
+    },
+    {
+      id: 'spanergy',
+      name: 'Spanergy post-processing',
+      kind: 'planned',
+      status: 'planned',
+      source: 'Spanergy research artifact (CCGrid 2026)',
+      source_version_checked: 'arXiv:2607.24902 (checked 2026-12-27)',
+      license: 'See artifact (Zenodo record 18677258)',
       capabilities: [],
       limitations: [],
       required_permissions: [],
@@ -378,8 +392,8 @@ const ADAPTERS: AdaptersResponse = {
       documentation_url: null,
     },
   ],
-  available: ['codecarbon-csv', 'scaphandre-prometheus'],
-  planned: ['green-metrics-tool-export'],
+  available: ['codecarbon-csv', 'scaphandre-prometheus', 'green-metrics-tool-export'],
+  planned: ['spanergy'],
 };
 
 const POLICIES: AllocationPoliciesResponse = {
@@ -1215,7 +1229,10 @@ describe('Integrations page', () => {
     expect(await screen.findByRole('heading', { name: 'Bring your own evidence.' })).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'CodeCarbon CSV' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Scaphandre Prometheus' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Green Metrics Tool measurement export' })).toBeInTheDocument();
+    const gmt = screen.getByRole('article', { name: 'Green Metrics Tool runtime energy adapter' });
+    expect(gmt).toHaveTextContent('Available');
+    expect(gmt).toHaveTextContent('Container shares overlap the machine total.');
+    expect(screen.getByRole('heading', { name: 'Spanergy post-processing' })).toBeInTheDocument();
     expect(screen.getByText('Planned')).toBeInTheDocument();
     expect(screen.getAllByText('Available').length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText('Modelled estimate, not a direct measurement.')).toBeInTheDocument();

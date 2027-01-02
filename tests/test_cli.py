@@ -257,7 +257,7 @@ def test_adapters_command_lists_registry(capsys):
     ids = {r["id"]: r for r in rows}
     assert ids["codecarbon-csv"]["status"] == "available"
     assert ids["scaphandre-prometheus"]["status"] == "available"
-    assert ids["green-metrics-tool-export"]["status"] == "planned"
+    assert ids["green-metrics-tool-export"]["status"] == "available"
     assert ids["powerjoular-csv"]["license"].startswith("GPL-3.0")
 
 
@@ -346,6 +346,25 @@ def test_import_utc_offset_option(tmp_path, capsys):
         capsys, "import", "codecarbon-csv", str(path), "--db", db, "--host", "h", "--utc-offset", "IST"
     )
     assert code == 2 and "invalid utc_offset" in err
+
+
+def test_import_gmt_selected_metric(tmp_path, capsys):
+    fixture = Path(__file__).resolve().parents[1] / "examples/green-metrics-tool/runtime.json"
+    code, out, _ = run_cli(
+        capsys,
+        "import",
+        "green-metrics-tool-export",
+        str(fixture),
+        "--db",
+        str(tmp_path / "gmt.db"),
+        "--host",
+        "demo",
+        "--metric",
+        "psu_energy_cgroup_container",
+    )
+    assert code == 0
+    assert json.loads(out)["inserted"] == 1
+    assert json.loads(out)["synthetic"] is True
 
 
 def test_import_from_stdin(tmp_path, capsys, monkeypatch):

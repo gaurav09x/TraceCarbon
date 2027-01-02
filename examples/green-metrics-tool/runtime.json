@@ -1,0 +1,36 @@
+{
+  "synthetic": true,
+  "run": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "phases": [
+      {"name": "[RUNTIME]", "start": 1772366400000000, "end": 1772366410000000}
+    ]
+  },
+  "phase_stats": {
+    "comparison_identifiers": ["00000000-0000-4000-8000-000000000001"],
+    "data": {
+      "[RUNTIME]": {
+        "data": {
+          "psu_energy_ac_mcp_machine": {
+            "type": "TOTAL",
+            "unit": "uJ",
+            "data": {
+              "[MACHINE]": {
+                "data": {"00000000-0000-4000-8000-000000000001": {"mean": 45000000}}
+              }
+            }
+          },
+          "psu_energy_cgroup_container": {
+            "type": "TOTAL",
+            "unit": "uJ",
+            "data": {
+              "api": {
+                "data": {"00000000-0000-4000-8000-000000000001": {"mean": 12000000}}
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
