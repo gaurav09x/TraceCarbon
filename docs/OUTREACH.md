@@ -195,7 +195,7 @@ raw observations, not an adoption claim.
 | GitHub stars | 1 | No organic star growth yet |
 | Forks | 12 | Almost all from contributor/fork-and-PR activity, not downstream use |
 | Contributors | 14 (maintainer 67 commits; 13 external accounts, mostly 1-12 commits) | The contributor funnel is working; external accounts are opening small scoped PRs |
-| Open issues | 3 (#16 live validation, #71 Spanergy adapter, #77 Measurements CSV download) | Starter queue needs replenishment |
+| Open issues | 8 (#16 live validation, #71 Spanergy adapter; #77, #85-#89 contributor tasks) | Starter queue refreshed with backup docs, archived-run CSV download, WebKit coverage, trace CSV export and request IDs in errors |
 | Discussions | 2 (#18 welcome, #20 0.2.0 launch), **0 comments** | No external replies or trial reports yet |
 | Repository traffic (14-day window) | 172 views / 16 unique visitors; 1,145 clones / 227 unique cloners | Clones are dominated by CI/contributors, not users |
 | GitHub release asset downloads | v0.3.0: 0 (wheel, sdist, web bundle) at observation; v0.2.1: 3; v0.2.0: 2; v0.1.0: 3 | Tiny; do not present as adoption |

@@ -1485,4 +1485,7 @@ first-time-contributor CI runs were approved.
   merged PR in this repo, with star request), #83 and #82 (plain thank-you).
 * CI on merged `main`: run `#155` on `20786ec` success; run `#156` on `921b096` success;
   run `#157` on `9181542` success. Issues #78, #79 and #80 are closed; #77, #71 and #16
-  remain open; no open pull requests remain.
+  remain open; no open pull requests remain. Five more contributor issues were opened on
+  2027-01-02: #85 (backup docs in SECURITY/RETENTION), #86 (archived-run CSV downloads),
+  #87 (optional WebKit e2e coverage), #88 (trace-summary CSV export) and #89
+  (`X-Request-ID` in web error notices).
