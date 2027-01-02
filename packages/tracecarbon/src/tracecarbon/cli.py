@@ -536,6 +536,24 @@ def cmd_sci_calculate(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_sci_export(args: argparse.Namespace) -> int:
+    db = _open_db(args.db)
+    try:
+        report = db.get_sci_report(args.report_id)
+    finally:
+        db.close()
+    if report is None:
+        print(f"error: SCI report {args.report_id!r} not found", file=sys.stderr)
+        return 2
+    if args.format == "markdown":
+        from .sci import report_to_markdown
+
+        print(report_to_markdown(report))
+    else:
+        print(_json(report.model_dump(mode="json")))
+    return 0
+
+
 def cmd_adapters(_args: argparse.Namespace) -> int:
     rows = [
         {
@@ -886,6 +904,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_calc.add_argument("--assumption", action="append")
     p_calc.add_argument("--format", choices=["json", "markdown"], default="json")
     p_calc.set_defaults(func=cmd_sci_calculate)
+    p_sci_export = sci_sub.add_parser("export", help="Export a stored SCI report")
+    p_sci_export.add_argument("report_id", help="Stored SCI report ID")
+    _common_db(p_sci_export)
+    p_sci_export.add_argument("--format", choices=["markdown", "json"], default="markdown")
+    p_sci_export.set_defaults(func=cmd_sci_export)
 
     p_adapters = sub.add_parser("adapters", help="List measurement source integrations")
     p_adapters.set_defaults(func=cmd_adapters)

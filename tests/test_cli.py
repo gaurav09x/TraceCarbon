@@ -520,3 +520,40 @@ def test_default_web_dir_none_when_no_index_exists(tmp_path: Path, monkeypatch: 
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(cli, "__file__", str(package / "cli.py"))
     assert _default_web_dir() is None
+
+
+def test_sci_export_markdown_json_and_unknown_id(tmp_path: Path, capsys):
+    from tracecarbon.sci import report_to_markdown
+    from tracecarbon.storage import Database
+
+    db_path = tmp_path / "sci.db"
+    db = str(db_path)
+    code, _, _ = run_cli(capsys, "demo", "seed", "--db", db, "--reset")
+    assert code == 0
+
+    store = Database(db_path)
+    try:
+        reports, _ = store.query_sci_reports()
+        assert reports
+        stored = reports[0]
+    finally:
+        store.close()
+
+    code, out_md, err_md = run_cli(
+        capsys, "sci", "export", stored.report_id, "--db", db, "--format", "markdown"
+    )
+    assert code == 0
+    assert err_md == ""
+    assert out_md.rstrip("\n") == report_to_markdown(stored).rstrip("\n")
+
+    code, out_json, err_json = run_cli(
+        capsys, "sci", "export", stored.report_id, "--db", db, "--format", "json"
+    )
+    assert code == 0
+    assert err_json == ""
+    assert json.loads(out_json) == stored.model_dump(mode="json")
+
+    code, out_miss, err_miss = run_cli(capsys, "sci", "export", "missing-report-id", "--db", db)
+    assert code == 2
+    assert out_miss == ""
+    assert "error:" in err_miss
