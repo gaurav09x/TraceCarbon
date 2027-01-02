@@ -6,6 +6,8 @@ All notable changes to TraceCarbon are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2027-01-02
+
 ### Added
 
 * Import Green Metrics Tool v5.0 runtime energy from saved JSON responses (#70). Machine

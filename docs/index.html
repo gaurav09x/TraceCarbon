@@ -519,7 +519,7 @@
         <a href="#evidence">Evidence rules</a>
         <a href="#verified">What is verified</a>
         <a href="https://github.com/gaurav09x/TraceCarbon#readme">Docs</a>
-        <a class="nav-cta" href="https://github.com/gaurav09x/TraceCarbon/releases/tag/v0.2.1">v0.2.1 release</a>
+        <a class="nav-cta" href="https://github.com/gaurav09x/TraceCarbon/releases/tag/v0.3.0">v0.3.0 release</a>
       </nav>
     </div>
   </header>
@@ -528,11 +528,11 @@
     <section class="hero" aria-labelledby="hero-title">
       <div class="wrap hero-grid">
         <div>
-          <p class="eyebrow"><span class="dot" aria-hidden="true"></span> v0.2.1 <span class="alpha">alpha</span> · Apache-2.0 · local-first</p>
+          <p class="eyebrow"><span class="dot" aria-hidden="true"></span> v0.3.0 <span class="alpha">alpha</span> · Apache-2.0 · local-first</p>
           <h1 id="hero-title">Trace the energy.<br><span class="quiet">Keep the proof.</span></h1>
           <p class="lede">OpenTelemetry tells you which request was slow. TraceCarbon connects those traces to transparent energy measurements, attributes them with an explicit policy, and calculates SCI drafts from inputs you can defend.</p>
           <div class="hero-actions">
-            <a class="button primary" href="#install">Install v0.2.1</a>
+            <a class="button primary" href="#install">Install v0.3.0</a>
             <a class="button" href="https://github.com/gaurav09x/TraceCarbon">View source on GitHub</a>
             <a class="button" href="https://github.com/gaurav09x/TraceCarbon/blob/main/docs/PROJECT_STATUS.md">Verification record</a>
           </div>
@@ -734,9 +734,9 @@
             <h3>PyPI (Windows PowerShell)</h3>
             <p>One install gives you the CLI, API, OTLP receiver and web UI.</p>
             <div class="terminal">
-              <div class="terminal-head"><span>PowerShell</span><span>PyPI · v0.2.1</span></div>
+              <div class="terminal-head"><span>PowerShell</span><span>PyPI · v0.3.0</span></div>
               <pre><span class="prompt">PS&gt;</span> python -m venv .venv
-<span class="prompt">PS&gt;</span> .\.venv\Scripts\python.exe -m pip install "tracecarbon-otel[api,demo]==0.2.1"
+<span class="prompt">PS&gt;</span> .\.venv\Scripts\python.exe -m pip install "tracecarbon-otel[api,demo]==0.3.0"
 <span class="prompt">PS&gt;</span> .\.venv\Scripts\tracecarbon.exe demo seed --db data/tracecarbon.db --reset
 <span class="prompt">PS&gt;</span> .\.venv\Scripts\tracecarbon.exe serve --db data/tracecarbon.db
 <span class="comment"># open http://127.0.0.1:8420 and /docs</span></pre>
@@ -747,25 +747,25 @@
             <p>API and UI are in the image; state lives in a named volume.</p>
             <div class="terminal">
               <div class="terminal-head"><span>Docker</span><span>ghcr.io/gaurav09x/tracecarbon</span></div>
-              <pre><span class="prompt">$</span> docker pull ghcr.io/gaurav09x/tracecarbon:0.2.1
+              <pre><span class="prompt">$</span> docker pull ghcr.io/gaurav09x/tracecarbon:0.3.0
 <span class="prompt">$</span> docker run --rm -v tracecarbon-data:/data \
-    ghcr.io/gaurav09x/tracecarbon:0.2.1 \
+    ghcr.io/gaurav09x/tracecarbon:0.3.0 \
     tracecarbon demo seed --db /data/tracecarbon.db --reset
 <span class="prompt">$</span> docker run --rm -p 8420:8420 -v tracecarbon-data:/data \
-    ghcr.io/gaurav09x/tracecarbon:0.2.1
+    ghcr.io/gaurav09x/tracecarbon:0.3.0
 <span class="comment"># full evaluation stack: docker compose up --build</span></pre>
             </div>
           </div>
         </div>
 
         <div class="release-row">
-          <a class="button primary" href="https://github.com/gaurav09x/TraceCarbon/releases/tag/v0.2.1">Release notes and assets</a>
-          <a class="button" href="https://github.com/gaurav09x/TraceCarbon/releases/download/v0.2.1/tracecarbon_otel-0.2.1-py3-none-any.whl">Offline release wheel</a>
+          <a class="button primary" href="https://github.com/gaurav09x/TraceCarbon/releases/tag/v0.3.0">Release notes and assets</a>
+          <a class="button" href="https://github.com/gaurav09x/TraceCarbon/releases/download/v0.3.0/tracecarbon_otel-0.3.0-py3-none-any.whl">Offline release wheel</a>
           <a class="button" href="https://github.com/gaurav09x/TraceCarbon/blob/main/docs/DEVELOPMENT.md">Build from source</a>
           <a class="button" href="https://github.com/gaurav09x/TraceCarbon/blob/main/docs/EXAMPLES.md">Examples</a>
           <a class="button" href="https://github.com/gaurav09x/TraceCarbon/labels/good%20first%20issue">Good first issues</a>
         </div>
-        <p class="caveat"><strong>PyPI status:</strong> <a href="https://pypi.org/project/tracecarbon-otel/0.2.1/"><code>tracecarbon-otel</code> 0.2.1 is live on PyPI</a>, published through trusted publishing; release assets remain on the GitHub release page. The plain <code>tracecarbon</code> name on PyPI is an unrelated project.</p>
+        <p class="caveat"><strong>PyPI status:</strong> <a href="https://pypi.org/project/tracecarbon-otel/0.3.0/"><code>tracecarbon-otel</code> 0.3.0 is live on PyPI</a>, published through trusted publishing; release assets remain on the GitHub release page. The plain <code>tracecarbon</code> name on PyPI is an unrelated project.</p>
       </div>
     </section>
 

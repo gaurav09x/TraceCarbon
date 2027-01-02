@@ -4,13 +4,13 @@
 # Usage from the repository root with a Docker daemon available:
 #   docker run --rm -i python:3.12-slim bash -s < scripts/validate-posix-quickstart.sh
 #
-# Optional overrides: TRACECARBON_VERSION (default 0.2.1), TRACECARBON_PORT (default 8420).
+# Optional overrides: TRACECARBON_VERSION (default 0.3.0), TRACECARBON_PORT (default 8420).
 # The script installs the published wheel, seeds the synthetic demo, serves the API and
 # built web UI, then reads the read-only allocation-run endpoints with urllib. It makes
 # no live hardware, energy or network validation claim beyond the PyPI download.
 set -euo pipefail
 
-VERSION="${TRACECARBON_VERSION:-0.2.1}"
+VERSION="${TRACECARBON_VERSION:-0.3.0}"
 PORT="${TRACECARBON_PORT:-8420}"
 WORK="$(mktemp -d)"
 SERVER_PID=""

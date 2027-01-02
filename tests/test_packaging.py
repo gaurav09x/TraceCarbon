@@ -16,9 +16,10 @@ def _project() -> dict:
 
 def test_distribution_name_version_and_engine_version():
     project = _project()
+    version = project["version"]
     assert project["name"] == "tracecarbon-otel"
-    assert project["version"] == __version__ == "0.2.1"
-    assert ENGINE_VERSION == "tracecarbon-core/0.2.1"
+    assert version == __version__
+    assert f"tracecarbon-core/{version}" == ENGINE_VERSION
 
 
 def test_project_urls_point_at_the_public_project():
@@ -41,14 +42,15 @@ def test_landing_page_assets_and_pages_marker_exist():
     assert (docs / "index.html").is_file()
     assert (docs / ".nojekyll").is_file()
     html = (docs / "index.html").read_text(encoding="utf-8")
-    assert "ghcr.io/gaurav09x/tracecarbon:0.2.1" in html
-    assert "releases/download/v0.2.1/tracecarbon_otel-0.2.1-py3-none-any.whl" in html
+    version = _project()["version"]
+    assert f"ghcr.io/gaurav09x/tracecarbon:{version}" in html
+    assert f"releases/download/v{version}/tracecarbon_otel-{version}-py3-none-any.whl" in html
     for screenshot in re.findall(r'src="(screenshots/[^"]+)"', html):
         assert (docs / screenshot).is_file(), screenshot
 
 
 def test_install_docs_point_at_the_live_pypi_project():
-    pypi = "https://pypi.org/project/tracecarbon-otel/0.2.1/"
+    pypi = f"https://pypi.org/project/tracecarbon-otel/{_project()['version']}/"
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     landing = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
     release = (ROOT / "docs" / "RELEASE.md").read_text(encoding="utf-8")

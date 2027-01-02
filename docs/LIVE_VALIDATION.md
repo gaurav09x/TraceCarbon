@@ -22,7 +22,7 @@ docker run --rm --privileged alpine:3.20 sh -c \
 ```
 
 Kepler needs eBPF/BTF and a supported energy meter; Scaphandre needs readable powercap
-(RAPL) or MSR counters. Neither is available here, so no live result is claimed for v0.2.1.
+(RAPL) or MSR counters. Neither is available here, so no live result is claimed for v0.3.0.
 If you can run either exporter on a Linux host, comment on issue #16 with the record below
 (sanitized) or attach the captures.
 

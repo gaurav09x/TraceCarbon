@@ -244,7 +244,7 @@ export function App() {
           </div>
           <TokenControl authRequired={authRequired} />
           <div className="sidebar-foot-row">
-            <span>v{health.data?.version ?? '0.2.1'}</span>
+            <span>v{health.data?.version ?? '0.3.0'}</span>
             <span className="row" style={{ gap: 12 }}>
               <a href="/docs" target="_blank" rel="noreferrer">
                 API docs

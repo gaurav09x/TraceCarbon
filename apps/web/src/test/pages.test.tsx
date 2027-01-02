@@ -635,7 +635,7 @@ const ARCHIVED_RUN: AllocationRun = {
   conservation_ratio: 0.5,
   unattributed: [],
   warnings: ['One observation had no eligible spans in the window.'],
-  engine_version: '0.2.1',
+  engine_version: '0.3.0',
 };
 
 const EMPTY_HISTORY_RUN: AllocationRun = {
@@ -677,7 +677,7 @@ const ARCHIVED_SHARE: AllocationRecord = {
   quality: { grade: 'medium', warnings: [], limitations: ['Policy allocation, not a measurement.'] },
   assumptions: ['Weights follow declared CPU time.'],
   limitations: ['Archived share; not recomputed.'],
-  engine_version: '0.2.1',
+  engine_version: '0.3.0',
   computed_at: '2026-03-01T12:05:00Z',
 };
 

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "tracecarbon-otel"
-version = "0.2.1"
+version = "0.3.0"
 description = "Connect OpenTelemetry traces with transparent, standards-aligned energy and carbon evidence."
 readme = "README.md"
 requires-python = ">=3.11"

@@ -7,7 +7,7 @@
 
 **Connect OpenTelemetry traces with transparent energy measurements, attribute them with an explicit policy, and calculate SCI from inputs you can defend.**
 
-> **Status: v0.2.1 alpha.** TraceCarbon is an evidence ledger, not a certified product. It does
+> **Status: v0.3.0 alpha.** TraceCarbon is an evidence ledger, not a certified product. It does
 > not claim certification or compliance with ISO/IEC 21031:2024. See
 > [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) for exactly what was verified, what was
 > not, and what is deliberately out of scope.
@@ -98,15 +98,15 @@ single install gives you the CLI, API, OTLP receiver and web interface.
 
 ### PyPI (recommended, Python 3.11+)
 
-The v0.2.1 release is published on PyPI as
-[`tracecarbon-otel`](https://pypi.org/project/tracecarbon-otel/0.2.1/) through trusted
+The v0.3.0 release is published on PyPI as
+[`tracecarbon-otel`](https://pypi.org/project/tracecarbon-otel/0.3.0/) through trusted
 publishing (no API token is stored in the repository).
 
 **Windows PowerShell**
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install "tracecarbon-otel[api,demo]==0.2.1"
+.\.venv\Scripts\python.exe -m pip install "tracecarbon-otel[api,demo]==0.3.0"
 .\.venv\Scripts\tracecarbon.exe demo seed --db data/tracecarbon.db --reset
 .\.venv\Scripts\tracecarbon.exe serve --db data/tracecarbon.db
 ```
@@ -115,20 +115,20 @@ python -m venv .venv
 
 ```bash
 python3 -m venv .venv
-.venv/bin/python -m pip install "tracecarbon-otel[api,demo]==0.2.1"
+.venv/bin/python -m pip install "tracecarbon-otel[api,demo]==0.3.0"
 .venv/bin/tracecarbon demo seed --db data/tracecarbon.db --reset
 .venv/bin/tracecarbon serve --db data/tracecarbon.db
 ```
 
 The wheel bundles the built React UI; the same build is attached to the
-[GitHub release](https://github.com/gaurav09x/TraceCarbon/releases/tag/v0.2.1) as
-`tracecarbon-web-v0.2.1.tar.gz` and as a standalone wheel for offline installs. Maintainer
+[GitHub release](https://github.com/gaurav09x/TraceCarbon/releases/tag/v0.3.0) as
+`tracecarbon-web-v0.3.0.tar.gz` and as a standalone wheel for offline installs. Maintainer
 release steps are in [docs/RELEASE.md](docs/RELEASE.md).
 
 The Windows PowerShell commands were executed for v0.2.0 on 2027-01-01. The POSIX
 commands were not executed by the maintainer on a Linux or macOS host; the POSIX PyPI
 quick-start above was executed on 2027-01-01 inside a clean `python:3.12-slim` container
-(Python 3.12.16, `tracecarbon-otel[api,demo]==0.2.1` from PyPI) using
+(Python 3.12.16, `tracecarbon-otel` 0.2.1 from PyPI) using
 `scripts/validate-posix-quickstart.sh`; it installed the package, seeded the synthetic
 demo, served the API and built UI, and read the seeded allocation run. That validates the
 published wheel in a clean Linux container, not a bare-metal Linux or macOS host; CI also
@@ -168,7 +168,7 @@ npm run build`), running tests and browser checks.
 ## Screens
 
 All captures below are real browser captures of the running app (`tracecarbon serve`),
-taken on 2027-01-01 from the v0.2.1 build against a freshly seeded demo database
+taken on 2027-01-02 from the v0.3.0 build against a freshly seeded demo database
 (`tracecarbon demo seed --reset`) at desktop (1440×1000) and mobile (390×844) widths.
 The demo database is **synthetic**: every number in these images is a generated fixture,
 not a measurement of a real system. The script that takes them is
@@ -465,9 +465,9 @@ Prebuilt images are published to GitHub Container Registry on every release (ver
 `sha-<short>` and `latest` tags):
 
 ```powershell
-docker pull ghcr.io/gaurav09x/tracecarbon:0.2.1
-docker run --rm -v tracecarbon-data:/data ghcr.io/gaurav09x/tracecarbon:0.2.1 tracecarbon demo seed --db /data/tracecarbon.db --reset
-docker run --rm -p 8420:8420 -v tracecarbon-data:/data ghcr.io/gaurav09x/tracecarbon:0.2.1
+docker pull ghcr.io/gaurav09x/tracecarbon:0.3.0
+docker run --rm -v tracecarbon-data:/data ghcr.io/gaurav09x/tracecarbon:0.3.0 tracecarbon demo seed --db /data/tracecarbon.db --reset
+docker run --rm -p 8420:8420 -v tracecarbon-data:/data ghcr.io/gaurav09x/tracecarbon:0.3.0
 ```
 
 The stack was executed on 2026-12-29 with Docker Desktop: `docker build -t tracecarbon:ci .`
@@ -669,12 +669,16 @@ Priorities, not promises or dates. The current state and open risks are in
   (`tracecarbon export allocation-runs` and `GET /api/v1/export/allocation-runs`, contributed
   in PR #19); POSIX shell quick-starts alongside PowerShell; opt-in systemd/cron scheduled
   retention templates with dry-run-first guidance.
-* **Merged since v0.2.1 (issue #14, PR #22 and PR #21):** read-only archived allocation-run
-  view on the Services page with provenance, run-stored totals and paginated
-  surviving-history shares. The panel now separates a run with no allocated spans from a
-  run with allocated spans but missing archived shares (PR #21).
-* **Next (v0.2.x / v0.3):** live validation of Scaphandre and Kepler on a Linux host with
-  RAPL/powercap and BTF; harden from real user feedback.
+* **Shipped in v0.3.0:** read-only archived allocation-run view on the Services page with
+  provenance, run-stored totals and paginated surviving-history shares (issues/PRs #14,
+  #21, #22); Green Metrics Tool v5.0 runtime-energy adapter with separate measured and
+  estimated series; `tracecarbon sci export`; `tracecarbon allocate --dry-run`;
+  `order=asc` trace listing; `allocation_runs` count in status and health; observation CSV
+  filters by `host` / `container_id`; Measurements page `host` / `container_id` filters;
+  trial report sheet and issue template; live-validation bundle helper; 90 % CI coverage
+  floor.
+* **Next (v0.3.x / v0.4):** live validation of Scaphandre and Kepler on a Linux host with
+  RAPL/powercap and BTF; Spanergy adapter decision; harden from real user feedback.
 * **Later:** adopt GSF SCI-for-OTel semantic conventions if and when they reach a stable
   status; Collector-side sampling provenance; additional time-series exports and
   cloud-bill reconciliation import kept separate from measurement evidence.

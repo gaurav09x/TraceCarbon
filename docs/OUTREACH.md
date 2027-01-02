@@ -12,19 +12,20 @@ practitioners without overstating what it does.
   measurement provenance explicit, allocates by a named policy, and produces SCI drafts
   from inputs you can inspect.
 * It is local-first: SQLite, a Python package, a REST/OTLP API and a React UI.
-* Six importer adapters are implemented: CodeCarbon, PowerJoular, Kepler Prometheus
+* Seven importer adapters are implemented: CodeCarbon, PowerJoular, Kepler Prometheus
   snapshots (including a one-shot fetcher), Scaphandre Prometheus snapshots and JSON
-  exports (including a one-shot fetcher), and a generic JSON shape. Green Metrics Tool and
-  Spanergy are listed as planned, not implemented.
+  exports (including a one-shot fetcher), Green Metrics Tool v5.0 runtime energy exports,
+  and a generic JSON shape. Spanergy is listed as planned, not implemented.
 * Real-tool validation has been done against CodeCarbon 3.3.3, PowerJoular 2.0.0 and a
   real Prometheus 3.17.0 serving synthetic test series.
 * Every value carries an evidence class (`measured`, `estimated`, `synthetic`), source,
   unit, time window, method, quality and limitations. Missing SCI inputs return
   `incomplete` instead of zero.
-* `tracecarbon-otel` 0.2.1 is published on PyPI with the web UI bundled in the wheel, and
-  the container image is published to GHCR. The 0.2.1 release adds the cross-run allocation
-  CSV export (contributed via PR #19), POSIX shell quick-starts and opt-in scheduled
-  retention templates.
+* `tracecarbon-otel` 0.3.0 is published on PyPI with the web UI bundled in the wheel, and
+  the container image is published to GHCR. The 0.3.0 release adds the archived
+  allocation-run panel with surviving-history shares, the Green Metrics Tool v5.0 runtime
+  energy adapter, `tracecarbon sci export`, `tracecarbon allocate --dry-run`, trace and
+  measurement filters, and the trial report sheet.
 
 **Do not say:**
 
@@ -90,7 +91,7 @@ promotion without checking their rules first.
 > limitations. It does not claim ISO/IEC 21031 certification.
 >
 > The repository has a deterministic synthetic demo, a Docker Compose stack with a real
-> OpenTelemetry Collector, 340+ Python tests and a React UI. The v0.2.0 wheel bundles the
+> OpenTelemetry Collector, 370+ Python tests and a React UI. The v0.3.0 wheel bundles the
 > UI, it is on PyPI as `tracecarbon-otel`, and the container image is on GHCR.
 >
 > Known gaps: live Kepler/Scaphandre validation on Linux RAPL/powercap hardware is still
@@ -100,14 +101,14 @@ promotion without checking their rules first.
 > draft an SCI report from real telemetry.
 >
 > Repo: https://github.com/gaurav09x/TraceCarbon
-> Release: https://github.com/gaurav09x/TraceCarbon/releases/tag/v0.2.1
+> Release: https://github.com/gaurav09x/TraceCarbon/releases/tag/v0.3.0
 
 ## Draft: short social post
 
 > OpenTelemetry tells you which request was slow. It does not tell you what evidence
 > supports a per-request energy or carbon number.
 >
-> TraceCarbon v0.2.1 is out: ingest OTLP traces + CodeCarbon/PowerJoular/Kepler/Scaphandre
+> TraceCarbon v0.3.0 is out: ingest OTLP traces + CodeCarbon/PowerJoular/Kepler/Scaphandre/Green Metrics Tool
 > measurements, correlate by identity and time, allocate with a named policy, and calculate
 > SCI drafts that show their inputs and limitations.
 >

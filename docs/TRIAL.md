@@ -12,11 +12,11 @@ your report. Only claim live validation if you ran a real exporter or real measu
 
 Pick one install path. Record the exact commands and their output.
 
-**PyPI (published v0.2.1)**
+**PyPI (published v0.3.0)**
 
 ```bash
 python3 -m venv .venv
-.venv/bin/python -m pip install "tracecarbon-otel[api,demo]==0.2.1"
+.venv/bin/python -m pip install "tracecarbon-otel[api,demo]==0.3.0"
 .venv/bin/tracecarbon demo seed --db data/trial.db --reset
 .venv/bin/tracecarbon serve --db data/trial.db
 ```
