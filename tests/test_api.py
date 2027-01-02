@@ -178,6 +178,7 @@ def test_invalid_parameters_are_validated(client):
     assert client.get("/api/v1/traces?limit=500").status_code == 422
     assert client.get("/api/v1/traces?offset=-1").status_code == 422
     assert client.get("/api/v1/traces?status=weird").status_code == 422
+    assert client.get("/api/v1/traces?order=sideways").status_code == 422
     assert client.get("/api/v1/measurements?evidence_class=made-up").status_code == 422
     assert client.get("/api/v1/measurements?measurement_type=power").status_code == 200
     assert client.get("/api/v1/traces?start=not-a-date").status_code == 422
@@ -254,6 +255,20 @@ def test_traces_pagination_filters_and_search(seeded_client):
 
     outside = seeded_client.get("/api/v1/traces?start=2020-01-01T00:00:00Z&end=2020-01-02T00:00:00Z").json()
     assert outside["total"] == 0
+
+
+def test_traces_order_param(seeded_client):
+    default = seeded_client.get("/api/v1/traces?limit=200").json()["traces"]
+    desc = seeded_client.get("/api/v1/traces?limit=200&order=desc").json()["traces"]
+    asc = seeded_client.get("/api/v1/traces?limit=200&order=asc").json()["traces"]
+    assert len(default) > 1
+    assert [t["trace_id"] for t in default] == [t["trace_id"] for t in desc]
+    desc_starts = [t["start_time"] for t in desc]
+    asc_starts = [t["start_time"] for t in asc]
+    assert desc_starts == sorted(desc_starts, reverse=True)
+    assert asc_starts == sorted(asc_starts)
+    assert asc_starts[0] < desc_starts[0]
+    assert seeded_client.get("/api/v1/traces?order=invalid").status_code == 422
 
 
 def test_trace_detail_correlated_trace_has_allocations(seeded_client):

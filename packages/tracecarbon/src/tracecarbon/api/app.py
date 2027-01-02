@@ -426,6 +426,7 @@ def create_app(
         service: str | None = None,
         status: Annotated[str | None, Query(pattern="^(ok|error)$")] = None,
         search: Annotated[str | None, Query(max_length=120)] = None,
+        order: Annotated[str, Query(pattern="^(asc|desc)$")] = "desc",
         limit: Annotated[int, Query(ge=1, le=200)] = 25,
         offset: Annotated[int, Query(ge=0)] = 0,
     ) -> dict[str, Any]:
@@ -437,6 +438,7 @@ def create_app(
             search=search or None,
             start=start,
             end=end,
+            order=order,
             limit=limit,
             offset=offset,
         )

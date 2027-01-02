@@ -1171,9 +1171,13 @@ def list_traces(
     search: str | None = None,
     start: datetime | None = None,
     end: datetime | None = None,
+    order: str = "desc",
     limit: int = 25,
     offset: int = 0,
 ) -> tuple[list[dict[str, Any]], int]:
+    if order not in ("asc", "desc"):
+        raise ValueError("order must be 'asc' or 'desc'")
+    direction = "ASC" if order == "asc" else "DESC"
     clauses: list[str] = []
     params: list[Any] = []
     if start:
@@ -1208,7 +1212,7 @@ def list_traces(
                COUNT(*) AS span_count
         FROM spans s {where}
         GROUP BY s.trace_id
-        ORDER BY start_time DESC, s.trace_id
+        ORDER BY start_time {direction}, s.trace_id
         LIMIT ? OFFSET ?
         """,
         [*params, limit, offset],
