@@ -67,3 +67,33 @@ recalculates an older run from current shares.
 - `policy_parameters`, `archived_observation_evidence_classes` and `warnings` are
   compact JSON cells. See [CSV serialization and the other exports](DATA_MODEL.md#csv-exports-read-only)
   for formatting and per-run detail.
+
+## Trace summary CSV export
+
+`GET /api/v1/export/traces` and `tracecarbon export traces` export the full filtered
+trace summary selection as `text/csv` (`tracecarbon-traces.csv`) without `limit` or
+`offset` pagination.
+
+| API query | CLI option | Selects / orders |
+|---|---|---|
+| `start`, `end` | `--start`, `--end` | Span timestamp bounds (`s.start_time >= start`, `s.end_time <= end`), matching `GET /api/v1/traces`. `end <= start` returns HTTP 422 / CLI exit 2. |
+| `service` | `--service` | Traces containing at least one span with `service_name`. |
+| `status` | `--status` | `ok` (no error spans) or `error` (at least one `STATUS_CODE_ERROR` span). |
+| `search` | `--search` | Substring match on span name (up to 120 characters; SQL `LIKE` wildcards escaped). |
+| `order` | `--order` | `desc` (newest `start_time` first, default) or `asc` (oldest first); ties break deterministically by `trace_id` ascending. |
+
+```csv
+trace_id,root_name,root_service,root_kind,start_time,end_time,duration_ms,span_count,services,error_count,status,correlated_spans,ambiguous_spans,unmatched_spans,current_allocated_joules,current_allocated_kwh
+```
+
+```bash
+tracecarbon export traces --db data/tracecarbon.db --service storefront --order asc --out traces.csv
+curl -sS "http://127.0.0.1:8420/api/v1/export/traces?status=error&order=asc" -o tracecarbon-traces.csv
+```
+
+Evidence semantics: `current_allocated_joules` and `current_allocated_kwh` report only
+the current stored total from the `allocations` table for each trace. Those totals are
+allocation policy outputs rather than direct span measurements, and they are never summed
+across historical allocation runs or competing policies. Leading spreadsheet formula
+characters (`=`, `+`, `-`, `@`, tab, CR) in string cells (`root_name`, `root_service`,
+`services`, etc.) are prefixed with `'`.

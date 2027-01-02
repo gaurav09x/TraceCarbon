@@ -57,6 +57,7 @@ from ..service import (
     export_allocation_runs_csv,
     export_allocations_csv,
     export_observations_csv,
+    export_traces_csv,
     export_unattributed_csv,
     import_kepler_fetch,
     import_scaphandre_fetch,
@@ -795,6 +796,35 @@ def create_app(
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
         return _csv_response(text, "tracecarbon-unattributed.csv")
+
+    @app.get(
+        "/api/v1/export/traces",
+        tags=["exports"],
+        summary="Export stored trace summaries as deterministic CSV (read-only)",
+        responses=CSV_RESPONSE_DOC,
+    )
+    def export_traces_route(
+        db: DbDep,
+        window: WindowDep,
+        service: str | None = None,
+        status: Annotated[str | None, Query(pattern="^(ok|error)$")] = None,
+        search: Annotated[str | None, Query(max_length=120)] = None,
+        order: Annotated[str, Query(pattern="^(asc|desc)$")] = "desc",
+    ) -> Response:
+        start, end = window
+        try:
+            text = export_traces_csv(
+                db,
+                service=service or None,
+                status=status or None,
+                search=search or None,
+                start=start,
+                end=end,
+                order=order,
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        return _csv_response(text, "tracecarbon-traces.csv")
 
     # ------------------------------------------------------------------ scientific reports
     @app.post(

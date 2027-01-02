@@ -13,7 +13,7 @@ from typing import Any
 from .adapters import AdapterError, ImportOptions, adapter_info
 from .allocation import AllocationPolicyError, allocate, get_policy, policy_registry_info
 from .correlation import correlate_span
-from .export import allocation_runs_csv, allocations_csv, observations_csv, unattributed_csv
+from .export import allocation_runs_csv, allocations_csv, observations_csv, traces_csv, unattributed_csv
 from .fetch import KeplerFetchResult, ScaphandreFetchResult
 from .schemas import (
     ALLOCATION_BASIS,
@@ -43,6 +43,7 @@ __all__ = [
     "export_allocation_runs_csv",
     "export_allocations_csv",
     "export_observations_csv",
+    "export_traces_csv",
     "export_unattributed_csv",
     "import_kepler_fetch",
     "import_scaphandre_fetch",
@@ -967,6 +968,46 @@ def export_unattributed_csv(
             service=service or None, policy=policy or None, source=source or None, start=start, end=end
         )
     return unattributed_csv(rows)
+
+
+def export_traces_csv(
+    db: Database,
+    *,
+    service: str | None = None,
+    status: str | None = None,
+    search: str | None = None,
+    start: datetime | None = None,
+    end: datetime | None = None,
+    order: str = "desc",
+) -> str:
+    """Read-only CSV of stored trace summaries matching ``list_traces`` filters.
+
+    Exports the full filtered selection without pagination, ordered deterministically by
+    ``(start_time <order>, trace_id ASC)``. Allocated energy columns report only the current
+    stored ``allocations`` table total per trace.
+    """
+    start, end = _export_window(start, end)
+    if status is not None and status not in ("ok", "error"):
+        raise ValueError("status must be 'ok' or 'error'")
+    if order not in ("asc", "desc"):
+        raise ValueError("order must be 'asc' or 'desc'")
+    if search is not None and len(search) > 120:
+        raise ValueError("search must be at most 120 characters")
+    total_spans = db.count_spans()
+    if total_spans == 0:
+        return traces_csv([])
+    summaries, _total = list_traces(
+        db,
+        service=service or None,
+        status=status or None,
+        search=search or None,
+        start=start,
+        end=end,
+        order=order,
+        limit=max(1, total_spans),
+        offset=0,
+    )
+    return traces_csv(summaries)
 
 
 # ---------------------------------------------------------------------------

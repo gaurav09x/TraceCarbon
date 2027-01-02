@@ -1056,3 +1056,41 @@ def test_end_to_end_import_otlp_then_allocate(client):
     detail = client.get(f"/api/v1/traces/{'cc' * 16}").json()
     assert detail["spans"][0]["correlation"]["status"] == "correlated"
     assert detail["spans"][0]["allocated_joules"] == pytest.approx(10.0)
+
+
+def test_export_traces_api_filters_ordering_and_validation(client, seeded_client):
+    import csv as _csv
+
+    empty_resp = client.get("/api/v1/export/traces")
+    assert empty_resp.status_code == 200
+    assert empty_resp.headers["content-type"] == "text/csv; charset=utf-8"
+    assert empty_resp.headers["content-disposition"] == 'attachment; filename="tracecarbon-traces.csv"'
+    empty_rows = list(_csv.DictReader(io.StringIO(empty_resp.text)))
+    assert empty_rows == []
+
+    all_json = seeded_client.get("/api/v1/traces?limit=200&order=asc").json()
+    csv_asc = seeded_client.get("/api/v1/export/traces?order=asc")
+    assert csv_asc.status_code == 200
+    rows_asc = list(_csv.DictReader(io.StringIO(csv_asc.text)))
+    assert len(rows_asc) == all_json["total"] > len(all_json["traces"])
+    assert [r["trace_id"] for r in rows_asc[: len(all_json["traces"])]] == [
+        t["trace_id"] for t in all_json["traces"]
+    ]
+
+    err_rows = list(
+        _csv.DictReader(io.StringIO(seeded_client.get("/api/v1/export/traces?status=error").text))
+    )
+    assert err_rows and all(r["status"] == "error" and int(r["error_count"]) > 0 for r in err_rows)
+
+    billing_rows = list(
+        _csv.DictReader(io.StringIO(seeded_client.get("/api/v1/export/traces?service=billing").text))
+    )
+    assert billing_rows and all("billing" in json.loads(r["services"]) for r in billing_rows)
+
+    assert client.get("/api/v1/export/traces?status=weird").status_code == 422
+    assert client.get("/api/v1/export/traces?order=sideways").status_code == 422
+    assert client.get("/api/v1/export/traces?start=not-a-date").status_code == 422
+    assert (
+        client.get("/api/v1/export/traces?start=2026-03-01T12:00:00Z&end=2026-03-01T11:00:00Z").status_code
+        == 422
+    )

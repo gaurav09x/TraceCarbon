@@ -150,6 +150,27 @@ UNATTRIBUTED_COLUMNS: tuple[str, ...] = (
     "observation_evidence_class",
 )
 
+TRACE_COLUMNS: tuple[str, ...] = (
+    "trace_id",
+    "root_name",
+    "root_service",
+    "root_kind",
+    "start_time",
+    "end_time",
+    "duration_ms",
+    "span_count",
+    "services",
+    "error_count",
+    "status",
+    "correlated_spans",
+    "ambiguous_spans",
+    "unmatched_spans",
+    "current_allocated_joules",
+    "current_allocated_kwh",
+)
+
+_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+
 
 def _iso(value: datetime | None) -> str:
     if value is None:
@@ -330,3 +351,46 @@ def unattributed_csv(rows: Iterable[dict[str, Any]]) -> str:
                 values.append(row.get(column))
         prepared.append(values)
     return _write_csv(UNATTRIBUTED_COLUMNS, prepared)
+
+
+def _safe_formula_text(value: Any) -> str:
+    text = "" if value is None else str(value)
+    if text.startswith(_FORMULA_PREFIXES):
+        return f"'{text}"
+    return text
+
+
+def _trace_row(summary: dict[str, Any]) -> list[Any]:
+    corr = summary.get("correlation") or {}
+    allocated_j = float(summary.get("allocated_joules") or 0.0)
+    raw_services = summary.get("services") or []
+    safe_services = [_safe_formula_text(s) for s in raw_services]
+    return [
+        _safe_formula_text(summary.get("trace_id")),
+        _safe_formula_text(summary.get("root_name")),
+        _safe_formula_text(summary.get("root_service")),
+        _safe_formula_text(summary.get("root_kind")),
+        summary.get("start_time"),
+        summary.get("end_time"),
+        float(summary.get("duration_ms") or 0.0),
+        int(summary.get("span_count") or 0),
+        safe_services,
+        int(summary.get("error_count") or 0),
+        summary.get("status"),
+        int(corr.get("correlated") or 0),
+        int(corr.get("ambiguous") or 0),
+        int(corr.get("unmatched") or 0),
+        allocated_j,
+        allocated_j / 3_600_000.0,
+    ]
+
+
+def traces_csv(traces: Iterable[dict[str, Any]]) -> str:
+    """Serialize trace summaries in the supplied deterministic order with a fixed header.
+
+    ``current_allocated_joules`` and ``current_allocated_kwh`` reflect only the current
+    stored ``allocations`` shares for each trace (policy results, never direct measurements,
+    and never summed across archived allocation runs). Free-text string columns neutralize
+    leading spreadsheet formula triggers (``=``, ``+``, ``-``, ``@``, tab, CR).
+    """
+    return _write_csv(TRACE_COLUMNS, (_trace_row(item) for item in traces))

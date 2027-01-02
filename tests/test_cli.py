@@ -576,3 +576,69 @@ def test_sci_export_markdown_json_and_unknown_id(tmp_path: Path, capsys):
     assert code == 2
     assert out_miss == ""
     assert "error:" in err_miss
+
+
+def test_cli_export_traces_stdout_file_filters_and_errors(tmp_path, capsys):
+    import csv as _csv
+    import io as _io
+
+    db = str(tmp_path / "traces-cli.db")
+    code, out, err = run_cli(capsys, "export", "traces", "--db", db)
+    assert code == 0 and err == ""
+    assert list(_csv.DictReader(_io.StringIO(out))) == []
+
+    code, _, err = run_cli(
+        capsys,
+        "demo",
+        "seed",
+        "--db",
+        db,
+        "--windows",
+        "2",
+        "--window-minutes",
+        "2",
+        "--now",
+        "2026-03-01T12:00:00Z",
+        "--seed",
+        "7",
+    )
+    assert code == 0, err
+
+    dest = tmp_path / "traces.csv"
+    code, summary_out, err = run_cli(
+        capsys,
+        "export",
+        "traces",
+        "--db",
+        db,
+        "--service",
+        "storefront",
+        "--status",
+        "ok",
+        "--order",
+        "asc",
+        "--out",
+        str(dest),
+    )
+    assert code == 0 and err == ""
+    summary = json.loads(summary_out)
+    assert summary["export"] == "traces" and summary["rows"] > 0
+    parsed = list(_csv.DictReader(_io.StringIO(dest.read_text(encoding="utf-8"))))
+    assert len(parsed) == summary["rows"]
+    assert all(r["status"] == "ok" and "storefront" in json.loads(r["services"]) for r in parsed)
+    starts = [(r["start_time"], r["trace_id"]) for r in parsed]
+    assert starts == sorted(starts)
+
+    code, out, err = run_cli(
+        capsys,
+        "export",
+        "traces",
+        "--db",
+        db,
+        "--start",
+        "2026-03-01T12:00:00Z",
+        "--end",
+        "2026-03-01T11:00:00Z",
+    )
+    assert code == 2 and out == ""
+    assert "later than" in err
