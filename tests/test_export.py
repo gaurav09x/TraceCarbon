@@ -16,6 +16,7 @@ from tracecarbon.export import (
     ALLOCATION_COLUMNS,
     ALLOCATION_RUN_COLUMNS,
     OBSERVATION_COLUMNS,
+    TRACE_COLUMNS,
     UNATTRIBUTED_COLUMNS,
 )
 from tracecarbon.schemas import (
@@ -32,6 +33,7 @@ from tracecarbon.service import (
     export_allocation_runs_csv,
     export_allocations_csv,
     export_observations_csv,
+    export_traces_csv,
     export_unattributed_csv,
     run_allocation,
 )
@@ -673,6 +675,7 @@ def test_export_api_requires_bearer_token_when_auth_enabled(tmp_path):
             "/api/v1/export/allocations",
             "/api/v1/export/unattributed",
             "/api/v1/export/allocation-runs",
+            "/api/v1/export/traces",
         ):
             unauth = client.get(path)
             assert unauth.status_code == 401
@@ -849,3 +852,85 @@ def test_cli_export_errors_and_empty_database(tmp_path, capsys):
     )
     assert code == 2 and out == ""
     assert "error: could not write CSV" in err
+
+
+def test_traces_csv_export_filters_ordering_formula_escaping_and_empty(db, make_observation, make_span, t0):
+    assert export_traces_csv(db) == ",".join(TRACE_COLUMNS) + "\n"
+
+    obs = make_observation(
+        value=120.0, unit="J", start=t0, end=t0 + timedelta(seconds=20), target=API, source="src.a"
+    )
+    s1 = make_span(
+        span_id="sp1",
+        trace_id="trace_b",
+        service="api",
+        name='=SUM(1,2), "quoted"',
+        resource=API,
+        start=t0,
+        end=t0 + timedelta(seconds=10),
+    )
+    s2 = make_span(
+        span_id="sp2",
+        trace_id="trace_a",
+        service="api",
+        name="GET /health",
+        resource=API,
+        start=t0,
+        end=t0 + timedelta(seconds=5),
+    )
+    s3 = make_span(
+        span_id="sp3",
+        trace_id="trace_c",
+        service="+worker",
+        name="@ failing job",
+        resource=ResourceIdentity(container_id="c9", host_name="h9", service_name="+worker"),
+        start=t0 + timedelta(seconds=10),
+        end=t0 + timedelta(seconds=15),
+    ).model_copy(update={"status_code": "STATUS_CODE_ERROR"})
+    db.insert_spans([s1, s2, s3])
+    db.insert_observations([obs])
+    run_allocation(db)
+
+    # Default order is desc by start_time, breaking ties by trace_id asc (trace_c, then trace_a, trace_b).
+    desc_csv = export_traces_csv(db)
+    cols, desc_rows = _rows(desc_csv)
+    assert cols == list(TRACE_COLUMNS)
+    assert [r["trace_id"] for r in desc_rows] == ["trace_c", "trace_a", "trace_b"]
+
+    # Formula prefixes (=, +, @) are neutralized with a leading single quote.
+    by_tid = {r["trace_id"]: r for r in desc_rows}
+    assert by_tid["trace_b"]["root_name"] == '\'=SUM(1,2), "quoted"'
+    assert by_tid["trace_c"]["root_service"] == "'+worker"
+    assert by_tid["trace_c"]["root_name"] == "'@ failing job"
+    assert json.loads(by_tid["trace_c"]["services"]) == ["'+worker"]
+    assert by_tid["trace_c"]["status"] == "error"
+    assert float(by_tid["trace_a"]["current_allocated_joules"]) > 0.0
+    assert float(by_tid["trace_a"]["current_allocated_kwh"]) == pytest.approx(
+        float(by_tid["trace_a"]["current_allocated_joules"]) / 3_600_000.0
+    )
+
+    # order=asc puts earlier start_time first, ties still broken by trace_id asc.
+    _, asc_rows = _rows(export_traces_csv(db, order="asc"))
+    assert [r["trace_id"] for r in asc_rows] == ["trace_a", "trace_b", "trace_c"]
+
+    # Filters: status, service, search, window
+    assert [r["trace_id"] for r in _rows(export_traces_csv(db, status="error"))[1]] == ["trace_c"]
+    assert [r["trace_id"] for r in _rows(export_traces_csv(db, status="ok", order="asc"))[1]] == [
+        "trace_a",
+        "trace_b",
+    ]
+    assert [r["trace_id"] for r in _rows(export_traces_csv(db, service="api", order="asc"))[1]] == [
+        "trace_a",
+        "trace_b",
+    ]
+    assert [r["trace_id"] for r in _rows(export_traces_csv(db, search="health"))[1]] == ["trace_a"]
+    assert [r["trace_id"] for r in _rows(export_traces_csv(db, start=t0 + timedelta(seconds=10)))[1]] == [
+        "trace_c"
+    ]
+
+    with pytest.raises(ValueError, match="order"):
+        export_traces_csv(db, order="sideways")
+    with pytest.raises(ValueError, match="status"):
+        export_traces_csv(db, status="weird")
+    with pytest.raises(ValueError, match="later than"):
+        export_traces_csv(db, start=t0 + timedelta(seconds=5), end=t0)

@@ -35,6 +35,7 @@ from .service import (
     export_allocation_runs_csv,
     export_allocations_csv,
     export_observations_csv,
+    export_traces_csv,
     export_unattributed_csv,
     import_kepler_fetch,
     import_scaphandre_fetch,
@@ -418,6 +419,16 @@ def cmd_export(args: argparse.Namespace) -> int:
                 source=args.source,
                 run_id=args.run_id,
             )
+        elif args.export_kind == "traces":
+            text = export_traces_csv(
+                db,
+                service=args.service,
+                status=args.status,
+                search=args.search,
+                start=start,
+                end=end,
+                order=args.order,
+            )
         else:
             text = export_unattributed_csv(
                 db,
@@ -443,7 +454,7 @@ def cmd_export(args: argparse.Namespace) -> int:
             print(f"error: could not write CSV to {args.out}: {exc}", file=sys.stderr)
             return 2
         print(_json({"export": args.export_kind, "rows": rows, "out": args.out}))
-    elif args.export_kind == "allocation-runs" and hasattr(sys.stdout, "buffer"):
+    elif args.export_kind in ("allocation-runs", "traces") and hasattr(sys.stdout, "buffer"):
         # Keep piped output byte-identical to the file and HTTP response on Windows.
         sys.stdout.buffer.write(text.encode("utf-8"))
     else:
@@ -881,6 +892,29 @@ def build_parser() -> argparse.ArgumentParser:
         "--out", help="write the CSV to this file instead of stdout (prints a JSON summary); - means stdout"
     )
     p_exp_unattr.set_defaults(func=cmd_export)
+
+    p_exp_traces = export_sub.add_parser(
+        "traces",
+        help="Export stored trace summaries with correlation counts and current allocated joules",
+    )
+    _common_db(p_exp_traces)
+    p_exp_traces.add_argument("--start", help="ISO-8601 lower bound (inclusive) for span start_time")
+    p_exp_traces.add_argument("--end", help="ISO-8601 upper bound (inclusive) for span end_time")
+    p_exp_traces.add_argument("--service", help="Only traces containing at least one span from this service")
+    p_exp_traces.add_argument("--status", choices=["ok", "error"], help="Filter traces by status")
+    p_exp_traces.add_argument(
+        "--search", help="Case-insensitive substring match against span names (max 120 chars)"
+    )
+    p_exp_traces.add_argument(
+        "--order",
+        choices=["asc", "desc"],
+        default="desc",
+        help="Sort by trace start_time ('desc' newest first or 'asc' oldest first; ties broken by trace_id)",
+    )
+    p_exp_traces.add_argument(
+        "--out", help="write the CSV to this file instead of stdout (prints a JSON summary); - means stdout"
+    )
+    p_exp_traces.set_defaults(func=cmd_export)
 
     p_prune = sub.add_parser(
         "prune",

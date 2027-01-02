@@ -8,6 +8,14 @@ All notable changes to TraceCarbon are documented here. The format follows
 
 ### Added
 
+* Deterministic trace-summary CSV export via `GET /api/v1/export/traces` and
+  `tracecarbon export traces` (#88), supporting `start`, `end`, `service`, `status`,
+  `search`, `order` (`asc`/`desc`) and `--out`, with formula-injection neutralization on
+  string cells and current policy-allocated energy totals labelled as
+  `current_allocated_joules` / `current_allocated_kwh`.
+
+### Added
+
 * `tracecarbon backup <destination>` CLI command using the SQLite online backup API with
   `--force`, automatic parent-directory creation, atomic write, and `PRAGMA integrity_check`
   verification (#78).
