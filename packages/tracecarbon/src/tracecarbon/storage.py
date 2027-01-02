@@ -706,6 +706,8 @@ class Database:
         self,
         *,
         source: str | None = None,
+        host: str | None = None,
+        container_id: str | None = None,
         service: str | None = None,
         measurement_type: str | None = None,
         evidence_class: str | None = None,
@@ -717,6 +719,14 @@ class Database:
         if source:
             clauses.append("source = ?")
             params.append(source)
+        if host:
+            clauses.append(
+                "(json_extract(target, '$.host_name') = ? OR json_extract(target, '$.host_id') = ?)"
+            )
+            params.extend([host, host])
+        if container_id:
+            clauses.append("json_extract(target, '$.container_id') = ?")
+            params.append(container_id)
         if service:
             clauses.append("json_extract(target, '$.service_name') = ?")
             params.append(service)

@@ -634,6 +634,8 @@ def create_app(
         db: DbDep,
         window: WindowDep,
         source: str | None = None,
+        host: str | None = None,
+        container_id: str | None = None,
         service: str | None = None,
         measurement_type: Annotated[
             str | None, Query(pattern="^(energy|power|carbon_emissions|carbon_intensity)$")
@@ -649,6 +651,8 @@ def create_app(
                 start=start,
                 end=end,
                 source=source or None,
+                host=host or None,
+                container_id=container_id or None,
                 service=service or None,
                 measurement_type=measurement_type or None,
                 evidence_class=evidence_class or None,

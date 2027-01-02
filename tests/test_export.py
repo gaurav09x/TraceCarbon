@@ -306,6 +306,73 @@ def test_export_filters_window_service_and_source(db, make_observation, make_spa
         export_unattributed_csv(db, start=t0 + timedelta(seconds=1), end=t0)
 
 
+def test_observation_export_filters_host_and_container_id(db, make_observation, t0, tmp_path, capsys):
+    from tracecarbon.storage import Database
+
+    t_name = ResourceIdentity(container_id="c-1", host_name="node-a", host_id="hid-1", service_name="api")
+    t_id = ResourceIdentity(container_id="c-2", host_name="node-b", host_id="node-a", service_name="worker")
+    t_other = ResourceIdentity(
+        container_id="c-3", host_name="node-c", host_id="hid-3", service_name="billing"
+    )
+    o1 = make_observation(value=10.0, start=t0, end=t0 + timedelta(seconds=10), target=t_name, source="s1")
+    o2 = make_observation(
+        value=20.0,
+        start=t0 + timedelta(seconds=10),
+        end=t0 + timedelta(seconds=20),
+        target=t_id,
+        source="s1",
+    )
+    o3 = make_observation(
+        value=30.0,
+        start=t0 + timedelta(seconds=20),
+        end=t0 + timedelta(seconds=30),
+        target=t_other,
+        source="s1",
+    )
+    db.insert_observations([o1, o2, o3])
+
+    # host matches either host_name or host_id, preserving column order.
+    cols, by_host = _rows(export_observations_csv(db, host="node-a"))
+    assert cols == list(OBSERVATION_COLUMNS)
+    assert [r["observation_id"] for r in by_host] == [o1.observation_id, o2.observation_id]
+    assert [r["observation_id"] for r in _rows(export_observations_csv(db, host="hid-1"))[1]] == [
+        o1.observation_id
+    ]
+    assert [r["observation_id"] for r in _rows(export_observations_csv(db, container_id="c-2"))[1]] == [
+        o2.observation_id
+    ]
+    assert [
+        r["observation_id"] for r in _rows(export_observations_csv(db, host="node-a", container_id="c-1"))[1]
+    ] == [o1.observation_id]
+    assert export_observations_csv(db, container_id="missing") == ",".join(OBSERVATION_COLUMNS) + "\n"
+
+    # CLI and HTTP API accept the same filters.
+    db_path = tmp_path / "filter.db"
+    file_db = Database(db_path)
+    file_db.migrate()
+    file_db.insert_observations([o1, o2, o3])
+    file_db.close()
+
+    code, out, err = _run_cli(capsys, "export", "observations", "--db", str(db_path), "--host", "node-a")
+    assert code == 0 and err == ""
+    assert [r["observation_id"] for r in _rows(out)[1]] == [o1.observation_id, o2.observation_id]
+
+    code, out, err = _run_cli(capsys, "export", "observations", "--db", str(db_path), "--container-id", "c-3")
+    assert code == 0 and err == ""
+    assert [r["observation_id"] for r in _rows(out)[1]] == [o3.observation_id]
+
+    with TestClient(create_app(str(db_path))) as client:
+        api_host = client.get("/api/v1/export/observations", params={"host": "node-a"})
+        assert api_host.status_code == 200
+        a_cols, a_rows = _rows(api_host.text)
+        assert a_cols == list(OBSERVATION_COLUMNS)
+        assert [r["observation_id"] for r in a_rows] == [o1.observation_id, o2.observation_id]
+
+        api_cid = client.get("/api/v1/export/observations", params={"container_id": "c-2"})
+        assert api_cid.status_code == 200
+        assert [r["observation_id"] for r in _rows(api_cid.text)[1]] == [o2.observation_id]
+
+
 def test_per_run_export_and_detail_keep_replaced_runs_separate(db, make_observation, make_span, t0):
     obs1, obs2 = _seed_two_windows(db, make_observation, make_span, t0)
     run1, _ = run_allocation(db)
