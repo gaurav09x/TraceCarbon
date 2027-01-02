@@ -577,7 +577,7 @@ Compose stack, and dependency review. See [docs/DEVELOPMENT.md](docs/DEVELOPMENT
 - [Research](docs/RESEARCH.md) · [Competitor analysis](docs/COMPETITOR_ANALYSIS.md) · [Standards and compatibility](docs/STANDARDS_AND_COMPATIBILITY.md) · [Product differentiation](docs/PRODUCT_DIFFERENTIATION.md)
 - [Architecture](docs/ARCHITECTURE.md) · [Data model](docs/DATA_MODEL.md) · [Technical decisions (ADRs)](docs/TECHNICAL_DECISIONS.md)
 - [Measurement and attribution](docs/MEASUREMENT_AND_ATTRIBUTION.md) · [SCI methodology](docs/SCI_METHODOLOGY.md)
-- [API and CSV exports](docs/API.md) · [Examples and expected results](docs/EXAMPLES.md) · [Live validation runbook](docs/LIVE_VALIDATION.md) · [Scheduled retention examples](docs/RETENTION.md)
+- [API and CSV exports](docs/API.md) · [Tutorial](docs/TUTORIAL.md) · [Examples and expected results](docs/EXAMPLES.md) · [Live validation runbook](docs/LIVE_VALIDATION.md) · [Scheduled retention examples](docs/RETENTION.md)
 - [Security notes](docs/SECURITY.md) · [Development guide](docs/DEVELOPMENT.md) · [Release guide](docs/RELEASE.md) · [Launch kit](docs/OUTREACH.md) · [Skills and tooling](docs/SKILLS_AND_TOOLING.md)
 - [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [License (Apache-2.0)](LICENSE)
 
