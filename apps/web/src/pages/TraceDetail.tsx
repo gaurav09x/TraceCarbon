@@ -373,7 +373,7 @@ export function TraceDetailPage({ traceId }: { traceId: string }) {
     return (
       <>
         <PageHead eyebrow="Trace detail" title="Trace unavailable" crumbs={crumbs} />
-        <ErrorNotice message={detail.error ?? 'Trace not found.'} onRetry={detail.reload} />
+        <ErrorNotice message={detail.error ?? 'Trace not found.'} requestId={detail.errorRequestId} onRetry={detail.reload} />
         <p className="field-hint" style={{ marginTop: 12 }}>
           <a href={hrefFor('/traces')}>Back to all traces</a>
         </p>

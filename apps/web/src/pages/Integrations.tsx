@@ -782,7 +782,7 @@ export function IntegrationsPage() {
               <Loading label="Loading adapters" />
             </Panel>
           )}
-          {adapters.error && <ErrorNotice message={adapters.error} onRetry={adapters.reload} />}
+          {adapters.error && <ErrorNotice message={adapters.error} requestId={adapters.errorRequestId} onRetry={adapters.reload} />}
           {adapters.data && (
             <div className="stack">
               <div className="adapter-grid">

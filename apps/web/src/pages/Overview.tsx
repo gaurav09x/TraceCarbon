@@ -53,11 +53,13 @@ export function OverviewPage({
   overview,
   loading,
   error,
+  errorRequestId,
   onRetry,
 }: {
   overview: Overview | null;
   loading: boolean;
   error: string | null;
+  errorRequestId: string | null;
   onRetry: () => void;
 }) {
   const head = (
@@ -93,7 +95,7 @@ export function OverviewPage({
     return (
       <>
         {head}
-        <ErrorNotice message={error ?? 'Overview unavailable.'} onRetry={onRetry} />
+        <ErrorNotice message={error ?? 'Overview unavailable.'} requestId={errorRequestId} onRetry={onRetry} />
         <div className="section-gap">
           <Panel title="Start the ledger" eyebrow="First run">
             <p className="panel-desc" style={{ marginBottom: 12 }}>

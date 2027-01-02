@@ -177,7 +177,7 @@ export function TracesPage() {
         {traces.loading && !data && <Loading label="Loading traces" />}
         {traces.error && (
           <div style={{ padding: 16 }}>
-            <ErrorNotice message={traces.error} onRetry={traces.reload} />
+            <ErrorNotice message={traces.error} requestId={traces.errorRequestId} onRetry={traces.reload} />
           </div>
         )}
 

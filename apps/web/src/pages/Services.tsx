@@ -39,7 +39,7 @@ export function ServicesPage() {
     return (
       <>
         {head}
-        <ErrorNotice message={services.error ?? 'Services unavailable.'} onRetry={services.reload} />
+        <ErrorNotice message={services.error ?? 'Services unavailable.'} requestId={services.errorRequestId} onRetry={services.reload} />
       </>
     );
   }
@@ -65,7 +65,7 @@ export function ServicesPage() {
             eyebrow="Derived on demand · never stored as evidence"
             description={corr?.policy_note ?? 'How many spans currently match a stored observation by resource identity and overlapping time window.'}
           >
-            {summary.error && <ErrorNotice message={summary.error} onRetry={summary.reload} />}
+            {summary.error && <ErrorNotice message={summary.error} requestId={summary.errorRequestId} onRetry={summary.reload} />}
             {!corr && !summary.error && <Loading label="Computing correlation summary" />}
             {corr && (
               <div className="grid grid-2" style={{ alignItems: 'center' }}>

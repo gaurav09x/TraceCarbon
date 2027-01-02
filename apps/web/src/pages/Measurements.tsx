@@ -82,7 +82,7 @@ function ObservationDetail({ id, onClose }: { id: string; onClose: () => void })
   if (detail.error || !obs) {
     return (
       <Panel title="Observation detail">
-        <ErrorNotice message={detail.error ?? 'Observation unavailable.'} onRetry={detail.reload} />
+        <ErrorNotice message={detail.error ?? 'Observation unavailable.'} requestId={detail.errorRequestId} onRetry={detail.reload} />
       </Panel>
     );
   }
@@ -600,7 +600,7 @@ export function MeasurementsPage() {
           {list.loading && !data && <Loading label="Loading observations" />}
           {list.error && (
             <div style={{ padding: 16 }}>
-              <ErrorNotice message={list.error} onRetry={list.reload} />
+              <ErrorNotice message={list.error} requestId={list.errorRequestId} onRetry={list.reload} />
             </div>
           )}
 
