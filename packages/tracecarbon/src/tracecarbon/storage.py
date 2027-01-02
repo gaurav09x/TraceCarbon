@@ -8,7 +8,9 @@ with indexes.
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
+import tempfile
 from collections.abc import Iterable
 from datetime import UTC, datetime
 from pathlib import Path
@@ -1088,3 +1090,105 @@ class Database:
             "SELECT payload FROM sci_reports WHERE report_id = ?", (report_id,)
         ).fetchone()
         return SCIReport.model_validate_json(row["payload"]) if row else None
+
+
+class BackupError(ValueError):
+    """Raised when creating or verifying a SQLite backup snapshot fails."""
+
+
+_BACKUP_COUNT_TABLES: tuple[str, ...] = (
+    "spans",
+    "observations",
+    "allocation_runs",
+    "allocations",
+    "allocation_unattributed",
+    "allocation_history",
+    "sci_reports",
+)
+
+
+def backup_database(
+    source: str | Path,
+    destination: str | Path,
+    *,
+    force: bool = False,
+) -> dict[str, Any]:
+    """Create a verified SQLite snapshot using the SQLite online backup API.
+
+    Reads ``source`` without modifying it (no migrations or WAL changes), creates
+    missing parent directories for ``destination``, verifies the snapshot with
+    ``PRAGMA integrity_check``, and moves it into place atomically.
+    """
+    src_str = str(source)
+    dst_str = str(destination)
+    if src_str == ":memory:" or dst_str == ":memory:":
+        raise BackupError("backup requires filesystem database paths, not ':memory:'")
+
+    src_path = Path(src_str)
+    if not src_path.is_file():
+        raise BackupError(f"source database not found: {src_path}")
+
+    dst_path = Path(dst_str)
+    if dst_path.exists():
+        if dst_path.is_dir():
+            raise BackupError(f"destination is a directory, not a file: {dst_path}")
+        if not force:
+            raise BackupError(f"destination already exists: {dst_path} (pass --force to overwrite)")
+
+    if src_path.resolve() == dst_path.resolve():
+        raise BackupError("destination must be different from the source database")
+
+    dst_path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(
+        dir=dst_path.parent,
+        prefix=f".{dst_path.name}.",
+        suffix=".tmp",
+        delete=False,
+    ) as tmp_file:
+        tmp_path = Path(tmp_file.name)
+
+    try:
+        src_conn: sqlite3.Connection | None = None
+        dst_conn: sqlite3.Connection | None = None
+        try:
+            src_conn = sqlite3.connect(str(src_path))
+            dst_conn = sqlite3.connect(str(tmp_path))
+            src_conn.backup(dst_conn)
+        finally:
+            if dst_conn is not None:
+                dst_conn.close()
+            if src_conn is not None:
+                src_conn.close()
+
+        verify_conn = sqlite3.connect(str(tmp_path))
+        try:
+            checks = [str(row[0]) for row in verify_conn.execute("PRAGMA integrity_check").fetchall()]
+            if checks != ["ok"]:
+                raise BackupError(f"backup failed integrity check: {', '.join(checks)}")
+            existing_tables = {
+                str(row[0])
+                for row in verify_conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
+            }
+            table_counts: dict[str, int] = {}
+            for table in _BACKUP_COUNT_TABLES:
+                if table in existing_tables:
+                    count_row = verify_conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()
+                    table_counts[table] = int(count_row[0]) if count_row is not None else 0
+        finally:
+            verify_conn.close()
+
+        os.replace(tmp_path, dst_path)
+    except BackupError:
+        tmp_path.unlink(missing_ok=True)
+        raise
+    except (sqlite3.Error, OSError) as exc:
+        tmp_path.unlink(missing_ok=True)
+        raise BackupError(f"SQLite backup failed: {exc}") from exc
+
+    return {
+        "source": str(src_path),
+        "destination": str(dst_path),
+        "bytes": dst_path.stat().st_size,
+        "integrity_check": "ok",
+        "table_counts": table_counts,
+    }

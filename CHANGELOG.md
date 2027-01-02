@@ -8,6 +8,9 @@ All notable changes to TraceCarbon are documented here. The format follows
 
 ### Added
 
+* `tracecarbon backup <destination>` CLI command using the SQLite online backup API with
+  `--force`, automatic parent-directory creation, atomic write, and `PRAGMA integrity_check`
+  verification (#78).
 * Import Green Metrics Tool v5.0 runtime energy from saved JSON responses (#70). Machine
   readings and estimated container shares are separate observations.
 * Measurements page filters for `host` and `container_id`, matching the existing

@@ -57,9 +57,34 @@ web UI into the package before `python -m build`, so a wheel built by hand with
 | Seed synthetic demo | `.\.venv\Scripts\tracecarbon.exe demo seed --db data/tracecarbon.db --reset` |
 | List adapters | `.\.venv\Scripts\tracecarbon.exe adapters` |
 | Storage status | `.\.venv\Scripts\tracecarbon.exe status --db data/tracecarbon.db` |
+| Online SQLite backup | `.\.venv\Scripts\tracecarbon.exe backup backups/tracecarbon.db --db data/tracecarbon.db` |
 
 `ruff format --check` is enforced in CI over the same paths as `ruff check`. Run
 `.\.venv\Scripts\python.exe -m ruff format <paths>` before opening a pull request.
+
+## Backup and restore
+
+Use `tracecarbon backup <destination>` to take a consistent SQLite snapshot via the SQLite
+online backup API without stopping `tracecarbon serve` or copying `.db`/`.db-wal` files by hand:
+
+```bash
+tracecarbon backup backups/tracecarbon-2027-01-02.db --db data/tracecarbon.db
+```
+
+- Missing parent directories for `<destination>` are created automatically.
+- Existing destination files are refused unless `--force` is passed.
+- The source database is read without modification; the snapshot is written to a temporary file,
+  verified with `PRAGMA integrity_check`, and atomically moved into place.
+- The command prints a JSON summary (`source`, `destination`, `bytes`, `integrity_check`,
+  `table_counts`) and never prints `TRACECARBON_API_TOKEN` or other secrets.
+
+To restore from a verified backup:
+
+1. Stop any running `tracecarbon serve` process using the target database.
+2. Replace `data/tracecarbon.db` with the backup file and remove any stale `data/tracecarbon.db-wal`
+   and `data/tracecarbon.db-shm` sidecar files left from the old database.
+3. Verify the restored file with `tracecarbon status --db data/tracecarbon.db`, then restart
+   `tracecarbon serve`.
 
 ## Web UI (`apps/web`)
 
