@@ -1334,6 +1334,16 @@ Local checks after these changes:
 | `npm run build` (`apps/web`) | Succeeded |
 | `npm run test:e2e` against a freshly seeded demo server (Chromium via Edge) | Passed: routes rendered, interactions worked, no console errors, no serious/critical axe violations; regenerated the Measurements screenshots |
 
-These checks are local Windows results only. The CI run for the follow-up commit is
-recorded in the merge/commit history once it completes; live hardware validation (#16)
-and external trial feedback remain open.
+These checks are local Windows results only. Merge verification for the follow-up
+commits on `main`:
+
+* CI run `#141` on `20dde55` (and `#140` on `e9f6e3f`): **Success**.
+* Pages build and deployment run `#46` on `20dde55`: **Success**.
+* `pytest_cov.log` was accidentally committed in `e9f6e3f` and removed in `20dde55`;
+  `*.log` is now ignored in `.gitignore`.
+
+Starter queue after this pass: `good first issue` items #77 (Measurements CSV download
+using active filters), #78 (`tracecarbon backup` via the SQLite backup API), #79
+(reverse-proxy/TLS deployment guide) and #80 (seeded allocation-conservation tests) were
+opened alongside #16 and #71. Live hardware validation (#16) and external trial feedback
+remain open; no real trial report has been received yet.
