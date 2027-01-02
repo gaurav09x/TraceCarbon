@@ -264,7 +264,10 @@ computed_at, observation_id, service_name, span_id, allocation_id)`; unattribute
 `(window_start, window_end, observation_id)`. Filters: `start`/`end` select overlapping
 observations but always export the full stored window; `source`, `service`, `policy`,
 `measurement_type`, `evidence_class` narrow rows (unattributed `service` filters on the
-slice's observation-label text). Without `run_id`, only current shares/slices are
+slice's observation-label text). Observation exports also support `host` (target
+`host_name` or `host_id`) and `container_id` (target `container_id`). See the
+[observation export filters](API.md#observation-export-filters) for the API and CLI names.
+Without `run_id`, only current shares/slices are
 exported (the same state the by-service breakdown reads). With `run_id`, rows come only
 from that run's archived shares or payload, joined to whatever observations survive;
 the run must exist (`404` in the API, CLI exit `2`), and a pre-v3 run without archived

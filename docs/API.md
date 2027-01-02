@@ -1,4 +1,34 @@
-# CSV exports
+# API and CSV exports
+
+## Trace order
+
+`GET /api/v1/traces` sorts traces by start time before applying `limit` and
+`offset`. The `order` parameter accepts `desc` (newest first, the default)
+or `asc` (oldest first). Traces with the same start time are ordered by trace
+ID. Any other `order` value returns HTTP 422.
+
+```text
+GET /api/v1/traces?order=asc&limit=5
+```
+
+## Observation export filters
+
+`GET /api/v1/export/observations` and `tracecarbon export observations` produce
+the same CSV. When filters are combined, a row must match all of them.
+
+| API query | CLI option | Selects |
+|---|---|---|
+| `start`, `end` | `--start`, `--end` | Windows overlapping the supplied ISO 8601 bounds. `start` is inclusive and `end` is exclusive. Each row keeps its full stored window. |
+| `source` | `--source` | An exact source name. |
+| `host` | `--host` | Either the observation target's `host_name` or its `host_id`. |
+| `container_id` | `--container-id` | The observation target's `container_id`. |
+| `service` | `--service` | The observation target's `service_name`. |
+| `measurement_type` | `--measurement-type` | `energy`, `power`, `carbon_emissions`, or `carbon_intensity`. |
+| `evidence_class` | `--evidence-class` | `measured`, `estimated`, `allocated`, or `synthetic`. |
+
+An invalid date, an end at or before the start, or an unsupported measurement
+type or evidence class returns HTTP 422 or CLI exit 2. An unmatched source,
+host, container or service produces a header-only CSV.
 
 ## Allocation runs over time
 
