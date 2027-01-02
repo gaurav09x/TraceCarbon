@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApi, usePolling } from './hooks/useApi';
 import { hrefFor, useHashLocation } from './router';
 import type { HealthResponse, Overview } from './types';
@@ -85,7 +85,14 @@ export function App() {
   // closes it without an effect that writes state.
   const [navOpenFor, setNavOpenFor] = useState<string | null>(null);
   const navOpen = navOpenFor === location.raw;
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const sidebarRef = useRef<HTMLElement>(null);
+  const restoreFocusRef = useRef(false);
   const closeNav = () => setNavOpenFor(null);
+  const dismissNav = () => {
+    restoreFocusRef.current = true;
+    setNavOpenFor(null);
+  };
   const section = location.segments[0] ?? 'overview';
   const param = location.segments[1];
   const current = NAV.find((item) => item.match(section, location.segments)) ?? NAV[0];
@@ -101,12 +108,29 @@ export function App() {
   }, [location.raw]);
 
   useEffect(() => {
+    if (!navOpen) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setNavOpenFor(null);
+      if (event.key === 'Escape') {
+        restoreFocusRef.current = true;
+        setNavOpenFor(null);
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [navOpen]);
+
+  useEffect(() => {
+    if (navOpen) {
+      const target =
+        sidebarRef.current?.querySelector<HTMLElement>(
+          'a[href], button:not(:disabled), [tabindex]:not([tabindex="-1"])',
+        ) ?? sidebarRef.current;
+      target?.focus();
+    } else if (restoreFocusRef.current) {
+      restoreFocusRef.current = false;
+      menuButtonRef.current?.focus();
+    }
+  }, [navOpen]);
 
   useEffect(() => {
     document.title =
@@ -141,9 +165,14 @@ export function App() {
         Skip to ledger content
       </a>
 
-      {navOpen && <button type="button" className="scrim" aria-label="Close navigation" onClick={closeNav} />}
+      {navOpen && <button type="button" className="scrim" aria-label="Close navigation" onClick={dismissNav} />}
 
-      <aside className={classNames('sidebar', navOpen && 'is-open')} id="primary-navigation" aria-label="Ledger navigation">
+      <aside
+        ref={sidebarRef}
+        className={classNames('sidebar', navOpen && 'is-open')}
+        id="primary-navigation"
+        aria-label="Ledger navigation"
+      >
         <a className="brand" href="#/overview" onClick={closeNav}>
           <BrandMark />
           <span>
@@ -231,6 +260,7 @@ export function App() {
       <div className="main">
         <header className="topbar">
           <button
+            ref={menuButtonRef}
             type="button"
             className="menu-button"
             aria-label={navOpen ? 'Close navigation' : 'Open navigation'}

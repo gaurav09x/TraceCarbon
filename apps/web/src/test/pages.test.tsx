@@ -1361,3 +1361,48 @@ describe('API token handling', () => {
     expect(screen.getByText('stored · this tab')).toBeInTheDocument();
   });
 });
+
+describe('Mobile navigation focus management (#48)', () => {
+  it('moves focus into the sidebar on open and returns it to the menu button on Escape or scrim close', async () => {
+    const user = userEvent.setup();
+    renderAt('#/overview');
+    const menuButton = await screen.findByRole('button', { name: 'Open navigation' });
+    const sidebar = screen.getByRole('complementary', { name: 'Ledger navigation' });
+
+    await user.click(menuButton);
+    expect(menuButton).toHaveAttribute('aria-expanded', 'true');
+    expect(sidebar).toHaveClass('is-open');
+    expect(sidebar.contains(document.activeElement)).toBe(true);
+
+    await user.keyboard('{Escape}');
+    expect(sidebar).not.toHaveClass('is-open');
+    expect(menuButton).toHaveAttribute('aria-expanded', 'false');
+    expect(menuButton).toHaveFocus();
+
+    await user.click(menuButton);
+    expect(sidebar).toHaveClass('is-open');
+    expect(sidebar.contains(document.activeElement)).toBe(true);
+
+    const scrim = screen
+      .getAllByRole('button', { name: 'Close navigation' })
+      .find((el) => el.classList.contains('scrim'));
+    expect(scrim).toBeDefined();
+    await user.click(scrim!);
+    expect(sidebar).not.toHaveClass('is-open');
+    expect(menuButton).toHaveAttribute('aria-expanded', 'false');
+    expect(menuButton).toHaveFocus();
+  });
+
+  it('does not move focus when Escape is pressed while the sidebar is closed', async () => {
+    const user = userEvent.setup();
+    renderAt('#/overview');
+    await screen.findByRole('heading', { name: 'The evidence ledger.' });
+    const menuButton = screen.getByRole('button', { name: 'Open navigation' });
+    const skipLink = screen.getByRole('link', { name: 'Skip to ledger content' });
+    skipLink.focus();
+
+    await user.keyboard('{Escape}');
+    expect(skipLink).toHaveFocus();
+    expect(menuButton).not.toHaveFocus();
+  });
+});
