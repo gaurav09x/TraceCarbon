@@ -373,6 +373,8 @@ match under the correlation rules (both are computed on demand, not stored evide
 .\.venv\Scripts\tracecarbon.exe export unattributed --db data/examples.db --out unattributed.csv
 .\.venv\Scripts\tracecarbon.exe export observations --db data/examples.db `
   --source synthetic.fixture --start 2026-03-01T12:00:00Z --end 2026-03-01T12:10:00Z
+.\.venv\Scripts\tracecarbon.exe export observations --db data/examples.db --host demo-host
+.\.venv\Scripts\tracecarbon.exe export observations --db data/examples.db --container-id ctr-storefront-01
 # Archived per-run exports: replace <run_id> with an id from /api/v1/allocations/runs
 # or the run_ids in /api/v1/allocations/by-service.
 .\.venv\Scripts\tracecarbon.exe export allocations --db data/examples.db --run-id <run_id>
@@ -380,6 +382,7 @@ match under the correlation rules (both are computed on demand, not stored evide
 
 # API equivalents (text/csv attachments; optional bearer token header when auth is on)
 curl.exe -s -o observations.csv "http://127.0.0.1:8420/api/v1/export/observations"
+curl.exe -s -o host-observations.csv "http://127.0.0.1:8420/api/v1/export/observations?host=demo-host"
 curl.exe -s -o allocations.csv "http://127.0.0.1:8420/api/v1/export/allocations?policy=concurrent-equal-share/v1"
 curl.exe -s -o unattributed.csv "http://127.0.0.1:8420/api/v1/export/unattributed"
 curl.exe -s -o run-allocations.csv "http://127.0.0.1:8420/api/v1/export/allocations?run_id=<run_id>"
