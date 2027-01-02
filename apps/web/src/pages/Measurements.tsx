@@ -34,11 +34,13 @@ const TYPE_OPTIONS = ['energy', 'power', 'carbon_emissions', 'carbon_intensity']
 function buildPath(q: URLSearchParams): string {
   const params = new URLSearchParams();
   const source = q.get('source');
+  const service = q.get('service');
   const evidence = q.get('evidence_class');
   const type = q.get('measurement_type');
   const limit = Number(q.get('limit') ?? '25');
   const offset = Number(q.get('offset') ?? '0');
   if (source) params.set('source', source);
+  if (service) params.set('service', service);
   if (evidence) params.set('evidence_class', evidence);
   if (type) params.set('measurement_type', type);
   params.set('limit', String(PAGE_SIZES.includes(limit) ? limit : 25));
@@ -385,6 +387,7 @@ export function MeasurementsPage() {
   const { location, navigate } = useHashLocation();
   const q = location.query;
   const source = q.get('source') ?? '';
+  const service = q.get('service') ?? '';
   const evidence = q.get('evidence_class') ?? '';
   const type = q.get('measurement_type') ?? '';
   const limit = Number(q.get('limit') ?? '25');
@@ -393,6 +396,8 @@ export function MeasurementsPage() {
   const list = useApi<MeasurementsResponse>(path);
   const [draft, setDraft] = useState<{ base: string; text: string }>({ base: source, text: source });
   const sourceText = draft.base === source ? draft.text : source;
+  const [serviceDraft, setServiceDraft] = useState<{ base: string; text: string }>({ base: service, text: service });
+  const serviceText = serviceDraft.base === service ? serviceDraft.text : service;
   // Selection is tied to the query path it was made on, so changing filters or paging clears
   // the detail panel without an effect.
   const [selection, setSelection] = useState<{ path: string; id: string } | null>(null);
@@ -407,10 +412,11 @@ export function MeasurementsPage() {
 
   const data = list.data;
 
-  function apply(next: { source?: string; evidence_class?: string; measurement_type?: string; limit?: number }) {
+  function apply(next: { source?: string; service?: string; evidence_class?: string; measurement_type?: string; limit?: number }) {
     navigate(
       hrefFor('/measurements', {
         source: next.source ?? source,
+        service: next.service ?? service,
         evidence_class: next.evidence_class ?? evidence,
         measurement_type: next.measurement_type ?? type,
         limit: next.limit ?? limit,
@@ -421,10 +427,10 @@ export function MeasurementsPage() {
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
-    apply({ source: sourceText.trim() });
+    apply({ source: sourceText.trim(), service: serviceText.trim() });
   }
 
-  const hasFilters = Boolean(source || evidence || type);
+  const hasFilters = Boolean(source || service || evidence || type);
 
   return (
     <>
@@ -461,6 +467,17 @@ export function MeasurementsPage() {
                 placeholder="Any source"
                 value={sourceText}
                 onChange={(event) => setDraft({ base: source, text: event.target.value })}
+              />
+            </div>
+            <div className="field">
+              <label className="field-label" htmlFor="obs-service">Service</label>
+              <input
+                id="obs-service"
+                className="input"
+                type="search"
+                placeholder="Any service"
+                value={serviceText}
+                onChange={(event) => setServiceDraft({ base: service, text: event.target.value })}
               />
             </div>
             <div className="field">

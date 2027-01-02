@@ -1293,6 +1293,21 @@ describe('Measurements page', () => {
     expect(screen.queryByRole('region', { name: 'Observation detail' })).not.toBeInTheDocument();
     expect(toggle).toHaveFocus();
   });
+
+  it('sends the service query parameter and resets offset when changed', async () => {
+    const user = userEvent.setup();
+    renderAt('#/measurements?service=checkout&offset=25');
+    const input = await screen.findByLabelText('Service');
+    expect(input).toHaveValue('checkout');
+    const urls = () => vi.mocked(fetch).mock.calls.map(([u]) => String(u));
+    expect(urls().some((u) => u.includes('/api/v1/measurements?') && u.includes('service=checkout'))).toBe(true);
+    await user.clear(input);
+    await user.type(input, 'payments{Enter}');
+    expect(window.location.hash).toContain('service=payments');
+    expect(window.location.hash).not.toContain('offset=');
+    await screen.findByRole('heading', { name: 'Stored observations' });
+    expect(urls().some((u) => u.includes('/api/v1/measurements?') && u.includes('service=payments') && u.includes('offset=0'))).toBe(true);
+  });
 });
 
 describe('SCI workspace', () => {
