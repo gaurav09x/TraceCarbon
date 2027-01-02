@@ -8,6 +8,9 @@ All notable changes to TraceCarbon are documented here. The format follows
 
 ### Added
 
+* `tracecarbon backup <destination>` CLI command using the SQLite online backup API with
+  `--force`, automatic parent-directory creation, atomic write, and `PRAGMA integrity_check`
+  verification (#78).
 * Optional outbound fetch target restrictions: `TRACECARBON_FETCH_ALLOWED_HOSTS`
   (exact comma-separated hostnames) and `TRACECARBON_FETCH_BLOCK_PRIVATE=true`
   (refuse targets resolving to loopback, private, link-local, multicast, reserved,

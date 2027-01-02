@@ -42,7 +42,7 @@ from .service import (
     run_allocation,
     storage_status,
 )
-from .storage import Database
+from .storage import BackupError, Database, backup_database
 
 
 def _json(data: Any) -> str:
@@ -615,6 +615,16 @@ def cmd_status(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_backup(args: argparse.Namespace) -> int:
+    try:
+        summary = backup_database(args.db, args.destination, force=args.force)
+    except BackupError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    print(_json(summary))
+    return 0
+
+
 # ---------------------------------------------------------------------------
 # parser
 # ---------------------------------------------------------------------------
@@ -945,6 +955,19 @@ def build_parser() -> argparse.ArgumentParser:
     p_status = sub.add_parser("status", help="Show storage status")
     _common_db(p_status)
     p_status.set_defaults(func=cmd_status)
+
+    p_backup = sub.add_parser(
+        "backup",
+        help="Write a verified SQLite snapshot using the online backup API (creates parent directories)",
+    )
+    p_backup.add_argument("destination", help="Destination path for the SQLite snapshot file")
+    _common_db(p_backup)
+    p_backup.add_argument(
+        "--force",
+        action="store_true",
+        help="Overwrite the destination file if it already exists",
+    )
+    p_backup.set_defaults(func=cmd_backup)
 
     return parser
 
