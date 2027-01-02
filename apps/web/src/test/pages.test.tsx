@@ -28,7 +28,15 @@ const HEALTH: HealthResponse = {
   version: '0.1.0',
   schema_version: '1',
   api_version: 'v1',
-  storage: { schema_version: 1, spans: 2, observations: 1, allocations: 1, sci_reports: 0, db_path: 'data/test.db' },
+  storage: {
+    schema_version: 1,
+    spans: 2,
+    observations: 1,
+    allocations: 1,
+    allocation_runs: 1,
+    sci_reports: 0,
+    db_path: 'data/test.db',
+  },
 };
 
 const OVERVIEW: Overview = {

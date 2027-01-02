@@ -29,6 +29,10 @@ def test_version_flag():
 
 def test_demo_seed_status_allocate_correlate_flow(tmp_path, capsys):
     db = str(tmp_path / "cli.db")
+    code, out, _ = run_cli(capsys, "status", "--db", db)
+    assert code == 0
+    assert json.loads(out)["allocation_runs"] == 0
+
     code, out, err = run_cli(
         capsys,
         "demo",
@@ -55,6 +59,7 @@ def test_demo_seed_status_allocate_correlate_flow(tmp_path, capsys):
     assert status["schema_version"] == 3
     assert status["spans"] == seeded["spans"]
     assert status["observations"] == seeded["observations"]
+    assert status["allocation_runs"] > 0
     assert status["sci_reports"] == 2
 
     code, out, _ = run_cli(capsys, "correlate", "--db", db)

@@ -28,6 +28,7 @@ export interface StorageStatus {
   spans: number;
   observations: number;
   allocations: number;
+  allocation_runs: number;
   sci_reports: number;
   db_path: string;
 }

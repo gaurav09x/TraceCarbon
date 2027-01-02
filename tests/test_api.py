@@ -73,6 +73,7 @@ def test_health_reports_versions_and_storage(client):
     assert body["schema_version"] == "1.0"
     assert body["storage"]["schema_version"] == 3
     assert body["storage"]["spans"] == 0
+    assert body["storage"]["allocation_runs"] == 0
     assert response.headers["X-Content-Type-Options"] == "nosniff"
     assert response.headers["Cache-Control"] == "no-store"
 

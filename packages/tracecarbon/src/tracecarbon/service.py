@@ -1382,6 +1382,7 @@ def storage_status(db: Database) -> dict[str, Any]:
         "spans": db.count_spans(),
         "observations": int(db.conn.execute("SELECT COUNT(*) AS c FROM observations").fetchone()["c"]),
         "allocations": int(db.conn.execute("SELECT COUNT(*) AS c FROM allocations").fetchone()["c"]),
+        "allocation_runs": int(db.conn.execute("SELECT COUNT(*) AS c FROM allocation_runs").fetchone()["c"]),
         "sci_reports": int(db.conn.execute("SELECT COUNT(*) AS c FROM sci_reports").fetchone()["c"]),
         "db_path": db.path,
     }
