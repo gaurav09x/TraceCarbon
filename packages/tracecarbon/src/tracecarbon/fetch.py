@@ -436,8 +436,10 @@ class _PinnedHTTPHandler(HTTPHandler):
 
 
 class _PinnedHTTPSHandler(HTTPSHandler):
-    _context: Any
-    _check_hostname: Any
+    # Defaults keep the handler usable on Python versions where HTTPSHandler.__init__
+    # does not assign both attributes (observed on 3.12 in CI).
+    _context: Any = None
+    _check_hostname: Any = None
 
     def __init__(self, pinned_ip: str) -> None:
         super().__init__()
