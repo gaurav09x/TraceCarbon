@@ -837,6 +837,8 @@ def export_observations_csv(
     start: datetime | None = None,
     end: datetime | None = None,
     source: str | None = None,
+    host: str | None = None,
+    container_id: str | None = None,
     service: str | None = None,
     measurement_type: str | None = None,
     evidence_class: str | None = None,
@@ -845,7 +847,8 @@ def export_observations_csv(
 
     ``start``/``end`` select observations whose windows overlap the half-open range;
     each exported row keeps its full stored window. Rows are filtered by the source
-    measurement's own ``service_name`` target when ``service`` is given.
+    measurement's own ``service_name`` target when ``service`` is given. ``host``
+    matches ``host_name`` or ``host_id``, and ``container_id`` matches ``container_id``.
     """
     start, end = _export_window(start, end)
     if measurement_type is not None:
@@ -860,6 +863,8 @@ def export_observations_csv(
             raise ValueError(f"unknown evidence_class {evidence_class!r}") from exc
     rows = db.export_observations(
         source=source or None,
+        host=host or None,
+        container_id=container_id or None,
         service=service or None,
         measurement_type=measurement_type,
         evidence_class=evidence_class,

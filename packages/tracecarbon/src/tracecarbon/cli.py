@@ -386,6 +386,8 @@ def cmd_export(args: argparse.Namespace) -> int:
                 start=start,
                 end=end,
                 source=args.source,
+                host=args.host,
+                container_id=args.container_id,
                 service=args.service,
                 measurement_type=args.measurement_type,
                 evidence_class=args.evidence_class,
@@ -785,6 +787,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_exp_obs.add_argument("--start", help="ISO-8601 lower bound; selects overlapping observation windows")
     p_exp_obs.add_argument("--end", help="ISO-8601 upper bound; selects overlapping observation windows")
     p_exp_obs.add_argument("--source", help="Only observations from this source")
+    p_exp_obs.add_argument("--host", help="Only observations whose target host_name or host_id matches")
+    p_exp_obs.add_argument("--container-id", help="Only observations whose target container_id matches")
     p_exp_obs.add_argument("--service", help="Only observations whose target service_name matches")
     p_exp_obs.add_argument(
         "--measurement-type",
