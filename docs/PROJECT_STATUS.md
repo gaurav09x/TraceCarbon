@@ -1457,3 +1457,9 @@ Web app code was not changed (only a link on the static landing page); the 70 Vi
 tests and 24 screenshots from section 14 are unchanged. CI results for this commit are
 recorded in the follow-up commit; external posting and trial recruitment still require
 maintainer accounts and community permissions.
+* CI run `#151` on `51d0a73` failed in the Python 3.12 jobs
+  (`test_pinned_https_handler_passes_tls_context`: `HTTPSHandler` there does not set
+  `_check_hostname` when constructed without arguments). Fixed in `3242a4b` by giving
+  `_PinnedHTTPSHandler` explicit `None` defaults for `_context` and `_check_hostname`.
+  CI run `#152` on `3242a4b` succeeded (all seven jobs) and Pages run `#53` succeeded.
+  The earlier Pages run `#52` on `51d0a73` also succeeded.
